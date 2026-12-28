@@ -19,7 +19,7 @@ description: 현재 브랜치의 변경으로 PR 본문을 작성하고 생성�
 4. 본문: `.github/pull_request_template.md`. 실제 수행한 검증만 쓴다. 릴리스 PR이면 포함된 작업 PR 목록을 적는다.
    - 「기술문서」 칸: 작업 PR인데 `Docs/Tech/` 변경도 `불필요: 이유`도 없으면 PR을 만들기 전에 `/tech-doc` 여부를 묻는다. DEEP 작업이면 묻지 않고 `/tech-doc`을 먼저 한다 (`불필요` 불가).
 5. 제목: 「PR 제목 형식」.
-6. 라벨: `Docs/Conventions/labels.md` (저장소에 없는 라벨은 만들지 말고 알린다, `gh label list`). 담당자 `@me`. 리뷰어는 묻는다 (본인은 자기 PR을 승인할 수 없다. 없으면 생략).
+6. 라벨: `Docs/Conventions/labels.md` (저장소에 없는 라벨은 만들지 말고 알린다, `gh label list`). 담당자 `@me`. 리뷰어는 묻지 않고 「PR 리뷰어 배정」대로 정한다. PR 작성자 기준이며, 사용자가 다른 사람을 지정하면 그 사람으로 한다.
 7. 생성 전에 제목·본문·라벨·리뷰어를 보여 주고 확인받는다.
 8. 확인 후 작업 브랜치를 push하고 `gh pr create --base <기준> --head <브랜치> --title "..." --body "..."` (+ 라벨·담당자·리뷰어). 실제 PR URL을 알린다.
 

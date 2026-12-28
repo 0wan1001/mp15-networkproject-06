@@ -49,6 +49,7 @@
 | PR 제목 형식 | `[타입] 요약` (릴리스: `[release] 요약`) |
 | 머지 방식 | merge commit (squash·rebase 금지) |
 | main 반영 방식 | PR |
+| PR 리뷰어 배정 | 꼬리물기: 「팀원 표」에서 작성자 바로 아래 사람, 맨 아래 사람은 맨 위 사람 (`0wan1001` → `seung611` → `rauald` → `LeeJoonBin` → `0wan1001`) |
 | Claude의 머지 | 요청 시 확인 후 |
 | 커밋 후 자동 push | 아니오 |
 | 머지된 작업 브랜치 삭제 | 확인 후 |
