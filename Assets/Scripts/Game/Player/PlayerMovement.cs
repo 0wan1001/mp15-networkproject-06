@@ -5,19 +5,19 @@ using UnityEngine;
 /// PlayerInputHandler의 입력으로 내 캐릭터를 움직이고 마우스 쪽을 보게 한다.
 /// 위치와 회전은 NetworkTransform(소유자 권한)이 다른 PC에 보낸다.
 /// </summary>
-[RequireComponent(typeof(CharacterController), typeof(PlayerInputHandler))]
+[RequireComponent(typeof(CharacterController), typeof(PlayerInputHandler), typeof(PlayerHitState))]
 public class PlayerMovement : NetworkBehaviour
 {
     [SerializeField] private CharacterData _characterData;
 
     private CharacterController _controller;
     private PlayerInputHandler _inputHandler;
+    private PlayerHitState _hitState;
     private Camera _camera;
 
     private void Awake()
     {
-        _controller = GetComponent<CharacterController>();
-        _inputHandler = GetComponent<PlayerInputHandler>();
+        CacheComponents();
     }
 
     public override void OnNetworkSpawn()
@@ -31,9 +31,18 @@ public class PlayerMovement : NetworkBehaviour
     private void Update()
     {
         if (!IsOwner) return;
+        // 기절 중에는 이동도 회전도 하지 않는다.
+        if (_hitState.IsStunned) return;
 
         Move();
         LookAtMouse();
+    }
+
+    private void CacheComponents()
+    {
+        _controller = GetComponent<CharacterController>();
+        _inputHandler = GetComponent<PlayerInputHandler>();
+        _hitState = GetComponent<PlayerHitState>();
     }
 
     private void Move()

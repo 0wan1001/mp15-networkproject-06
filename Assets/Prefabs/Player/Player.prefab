@@ -194,6 +194,7 @@ GameObject:
   - component: {fileID: 8086383977779199610}
   - component: {fileID: 1950590021376406892}
   - component: {fileID: 1934463528534025947}
+  - component: {fileID: 5797402079173427922}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -343,6 +344,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   ShowTopMostFoldoutHeaderGroup: 1
   _characterData: {fileID: 11400000, guid: 932a610bad33cd94691d2e43df57cef3, type: 2}
+--- !u!114 &5797402079173427922
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5448348913892678014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec18b09a19eed4d4d8626a518fc5ff75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHitState
+  ShowTopMostFoldoutHeaderGroup: 1
+  _hitRule: {fileID: 11400000, guid: e60a0880391ad8447a38e7a389c9fa12, type: 2}
 --- !u!1 &7901443525073583432
 GameObject:
   m_ObjectHideFlags: 0
