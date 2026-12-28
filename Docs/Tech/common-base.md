@@ -40,4 +40,3 @@ SceneFlow.LoadForEveryone(SceneFlow.Game);  // 방 전체 이동 (호스트만)
 ## 나중에 바꿀 것
 - 게임 시작 처리: `GamePlayerSpawner`의 시작 위치 4곳은 임시다. 로딩 기다리기와 카운트다운도 없다.
 - 타이틀, 대기실, 게임 화면에 진짜 버튼이 생기면 `DevFlowPanel`을 지운다.
-- 방장이 나가면 나머지는 그 화면에 남는다. "방장 나감 · 연결 끊김 처리"에서 로비로 보낸다.
