@@ -1,0 +1,56 @@
+using Unity.Netcode;
+using UnityEngine;
+
+/// <summary>
+/// 맞은 칸 수와 기절, 무적을 관리한다. 호스트만 값을 바꾸고 다른 PC는 읽기만 한다.
+/// </summary>
+public class PlayerHitState : NetworkBehaviour
+{
+    [SerializeField] private HitRuleData _hitRule;
+
+    private readonly NetworkVariable<int> _gauge = new();
+    private readonly NetworkVariable<HitPhase> _phase = new();
+    // 서버 시간 기준 (초). 모든 PC가 같은 시각에 끝난다고 계산할 수 있다.
+    private readonly NetworkVariable<double> _phaseEndTime = new();
+
+    /// <summary>지금 맞은 칸 수. 기절 중에는 꽉 찬 값이고, 깨어날 때 0이 된다.</summary>
+    public int Gauge => _gauge.Value;
+
+    /// <summary>기절 중이면 true. 이동, 공격, 스킬을 막을 때 읽는다.</summary>
+    public bool IsStunned => _phase.Value == HitPhase.Stunned;
+
+    /// <summary>적에게 맞았을 때 호스트에서 부른다. 기본 공격과 스킬이 같이 쓴다.</summary>
+    public void TakeHit()
+    {
+        if (!IsServer) return;
+        if (_phase.Value != HitPhase.Normal) return;
+
+        _gauge.Value++;
+        if (_gauge.Value >= _hitRule.MaxGauge)
+            StartPhase(HitPhase.Stunned, _hitRule.StunDuration);
+        else
+            StartPhase(HitPhase.Invincible, _hitRule.InvincibleDuration);
+    }
+
+    private void Update()
+    {
+        if (!IsServer || _phase.Value == HitPhase.Normal) return;
+        if (NetworkManager.ServerTime.Time < _phaseEndTime.Value) return;
+
+        if (_phase.Value == HitPhase.Stunned)
+        {
+            _gauge.Value = 0;
+            StartPhase(HitPhase.Invincible, _hitRule.InvincibleDuration);
+        }
+        else
+        {
+            _phase.Value = HitPhase.Normal;
+        }
+    }
+
+    private void StartPhase(HitPhase phase, float duration)
+    {
+        _phase.Value = phase;
+        _phaseEndTime.Value = NetworkManager.ServerTime.Time + duration;
+    }
+}
