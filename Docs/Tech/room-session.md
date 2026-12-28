@@ -1,0 +1,67 @@
+# 방 만들기와 코드 입장
+
+## 목적
+로비에서 방을 만들거나 방 코드로 들어가고, 못 들어가면 이유를 알려 준다.
+규칙은 [방 접속 명세](../Design/10-방-접속-명세.md)를 따른다.
+
+## 구성
+| 파일 (`Assets/Scripts/`) | 하는 일 |
+|---|---|
+| `Network/PlayerAccount` | 로그인과 내 닉네임. 지금은 익명 로그인과 임시 닉네임(`플레이어`+숫자 2자리). 진짜 로그인이 생기면 이 파일만 고친다 |
+| `Network/RoomSettings` | 제목, 맵 번호, 모드, 아이템 여부. 맵 이름 목록도 여기 있다 |
+| `Network/RoomService` | 만들기, 입장, 나가기, 입장 막기, 방 정보, 실패 문구 |
+| `UI/LobbyUI`, `CreateRoomPopup`, `JoinRoomPopup` | `Lobby` 씬의 버튼과 팝업 |
+| `UI/RoomCodeUI` | `Room` 씬의 방 코드 글자와 복사 버튼 |
+
+## 흐름
+- **만들기:** 로그인 → 세션 생성(Relay) → 세션이 호스트를 시작 → 모두 대기실로
+- **입장:** 로그인 → 코드로 세션 입장 → 세션이 접속 → 호스트를 따라 대기실로
+- **나가기:** 방장은 세션 삭제, 참가자는 세션 떠나기 → 세션이 접속을 끊음 → 로비로
+
+## 쓰는 방법
+```csharp
+// 버튼
+await RoomService.LeaveAsync();                  // 나가기. 로비 이동까지 한다. 방장이면 방이 없어진다
+if (await RoomService.CloseEntryAsync())         // 게임 시작 (방장만). "게임 중"으로 바꾸고 입장을 막는다
+    SceneFlow.LoadForEveryone(SceneFlow.Game);
+SceneFlow.LoadForEveryone(SceneFlow.Room);       // 대기실 복귀 (방장만)
+await RoomService.OpenEntryAsync();              // "대기 중"으로 바꾸고 입장을 다시 연다
+
+// 방 정보 (방장과 참가자 모두 같은 값을 읽는다)
+if (RoomService.IsInRoom)
+{
+    string code = RoomService.Code;
+    RoomSettings settings = RoomService.Settings;             // Title, MapNumber, Mode, HasItems
+    string mapName = RoomSettings.GetMapName(settings.MapNumber);
+    bool isInGame = RoomService.IsInGame;
+}
+RoomService.OnRoomChanged += Refresh;            // 방 정보가 생기거나 바뀌었을 때
+bool isLocked = RoomService.IsBusy;              // 처리 중. 버튼을 잠근다
+string nickname = PlayerAccount.Nickname;        // 내 닉네임
+```
+
+## 지킬 것
+- `StartHost`, `StartClient`, `Shutdown`을 직접 부르지 않는다. 세션이 한다.
+- 참가자는 대기실 화면이 먼저 열리고 약 0.4초 뒤에 방 정보가 온다. 화면을 켤 때 `IsInRoom`을 확인하고 `OnRoomChanged`도 구독한다.
+- `CloseEntryAsync`, `OpenEntryAsync`가 false를 주면 서버에 저장되지 않은 것이다. 다시 부르지 않으면 방 상태가 그대로 남는다.
+- 방장이 나가면 참가자는 접속만 끊기고 `IsInRoom`은 true로 남는다. 이때도 `LeaveAsync`로 로비에 보낸다.
+- Play는 `Title` 씬에서 시작한다. `NetworkManager`가 거기에만 있다.
+
+## 입장 실패를 구분하는 방법
+Multiplayer Services 2.6.0에서 실제로 받은 값이다. 꽉 참과 게임 중은 오류 번호가 없고 문장만 다르다.
+**패키지를 올리면 문장이 그대로인지 다시 확인한다.** 달라지면 모두 "서버에 연결하지 못했습니다"로 나온다.
+
+| 상황 | `SessionException.Error` | `Message` |
+|---|---|---|
+| 꽉 참 (5번째 입장) | `Unknown` | `session is full` |
+| 게임 중 (잠김). 꽉 찼어도 이쪽이 먼저 | `Unknown` | `session is locked` |
+| 없는 코드, 방장이 나간 방 | `SessionNotFound` | `session not found` |
+| 코드에 쓰지 않는 글자 (`Z`, `1` 등) | `Unknown` | `... contains an invalid character ...` |
+| 한글 등 | `Unknown` | `request failed validation ...` |
+| 연결 실패 | `Unknown` | `(0) Cannot connect to destination host` |
+| 연결 실패 (로그인 전) | `SessionException`이 아님 | `RequestFailedException`이 온다 |
+
+## 아직 없는 것
+- 방 리스트, 슬롯과 준비, 금지어, 진짜 로그인
+- 방장이 강제 종료하거나 인터넷이 끊겼을 때의 처리. 인터넷이 끊긴 채 방장이 나가면 방이 서버에 남고, 그 코드로 들어가면 "서버에 연결하지 못했습니다"가 나온다
+- 빌드한 게임을 한 PC에서 두 개 켜면 같은 계정이 된다. 계정은 Play Mode 가상 플레이어끼리만 나뉜다
