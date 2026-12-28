@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// 로그인과 방 만들기 없이 씬 이동과 접속을 시험하는 임시 버튼. 한 PC 안에서만 접속된다.
-/// 방 만들기 기능이 완성되면 이 파일과 NetworkManager 프리팹의 컴포넌트를 지운다.
+/// 타이틀, 대기실, 게임 화면이 완성되기 전에 씬 이동을 시험하는 임시 버튼.
+/// 각 화면에 진짜 버튼이 생기면 이 파일과 NetworkManager 프리팹의 컴포넌트를 지운다.
 /// </summary>
 [RequireComponent(typeof(NetworkManager))]
 public class DevFlowPanel : MonoBehaviour
@@ -28,35 +28,33 @@ public class DevFlowPanel : MonoBehaviour
     {
         GUILayout.Label($"[테스트용] {sceneName}");
 
-        if (!_networkManager.IsListening)
+        if (!RoomService.IsInRoom)
         {
-            if (sceneName == SceneFlow.Title)
-            {
-                if (GUILayout.Button("로비로")) SceneFlow.LoadLocal(SceneFlow.Lobby);
-                return;
-            }
-
-            if (GUILayout.Button("방장으로 시작") && _networkManager.StartHost()) SceneFlow.LoadForEveryone(SceneFlow.Room);
-            if (GUILayout.Button("참가")) _networkManager.StartClient();
-            if (GUILayout.Button("타이틀로")) SceneFlow.LoadLocal(SceneFlow.Title);
+            GUI.enabled = !RoomService.IsBusy;
+            if (sceneName == SceneFlow.Title && GUILayout.Button("로비로")) SceneFlow.LoadLocal(SceneFlow.Lobby);
+            if (sceneName == SceneFlow.Lobby && GUILayout.Button("타이틀로")) SceneFlow.LoadLocal(SceneFlow.Title);
+            GUI.enabled = true;
             return;
         }
 
         PlayerNumbers numbers = PlayerNumbers.Instance;
-        GUILayout.Label(numbers != null ? $"내 번호: {numbers.LocalNumber}" : "접속 중...");
+        GUILayout.Label(numbers != null ? $"내 번호: {numbers.LocalNumber}" : "접속 끊김");
 
-        if (_networkManager.IsServer && sceneName == SceneFlow.Room && GUILayout.Button("게임 시작"))
-        {
-            SceneFlow.LoadForEveryone(SceneFlow.Game);
-        }
-        if (_networkManager.IsServer && sceneName == SceneFlow.Game && GUILayout.Button("대기실로"))
-        {
-            SceneFlow.LoadForEveryone(SceneFlow.Room);
-        }
-        if (GUILayout.Button("나가기"))
-        {
-            _networkManager.Shutdown();
-            SceneFlow.LoadLocal(SceneFlow.Lobby);
-        }
+        GUI.enabled = !RoomService.IsBusy;
+        if (_networkManager.IsServer && sceneName == SceneFlow.Room && GUILayout.Button("게임 시작")) StartGame();
+        if (_networkManager.IsServer && sceneName == SceneFlow.Game && GUILayout.Button("대기실로")) ReturnToRoom();
+        if (GUILayout.Button("나가기")) _ = RoomService.LeaveAsync();
+        GUI.enabled = true;
+    }
+
+    private async void StartGame()
+    {
+        if (await RoomService.CloseEntryAsync()) SceneFlow.LoadForEveryone(SceneFlow.Game);
+    }
+
+    private void ReturnToRoom()
+    {
+        SceneFlow.LoadForEveryone(SceneFlow.Room);
+        _ = RoomService.OpenEntryAsync();
     }
 }
