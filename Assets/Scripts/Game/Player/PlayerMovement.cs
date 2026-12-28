@@ -1,0 +1,58 @@
+using Unity.Netcode;
+using UnityEngine;
+
+/// <summary>
+/// PlayerInputHandler의 입력으로 내 캐릭터를 움직이고 마우스 쪽을 보게 한다.
+/// 위치와 회전은 NetworkTransform(소유자 권한)이 다른 PC에 보낸다.
+/// </summary>
+[RequireComponent(typeof(CharacterController), typeof(PlayerInputHandler))]
+public class PlayerMovement : NetworkBehaviour
+{
+    [SerializeField] private CharacterData _characterData;
+
+    private CharacterController _controller;
+    private PlayerInputHandler _inputHandler;
+    private Camera _camera;
+
+    private void Awake()
+    {
+        _controller = GetComponent<CharacterController>();
+        _inputHandler = GetComponent<PlayerInputHandler>();
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        // 남의 캐릭터는 꺼 둔다. 받은 위치로만 움직이고, 플레이어끼리 통과하게 된다.
+        _controller.enabled = IsOwner;
+        _camera = Camera.main;
+        if (IsOwner) _camera.GetComponent<TopDownCamera>().SetTarget(transform);
+    }
+
+    private void Update()
+    {
+        if (!IsOwner) return;
+
+        Move();
+        LookAtMouse();
+    }
+
+    private void Move()
+    {
+        Vector2 input = _inputHandler.MoveInput;
+        Vector3 direction = new Vector3(input.x, 0f, input.y).normalized;
+        // SimpleMove가 중력과 프레임 시간을 알아서 적용한다.
+        _controller.SimpleMove(direction * _characterData.MoveSpeed);
+    }
+
+    private void LookAtMouse()
+    {
+        // 캐릭터 높이에 투명한 바닥이 있다고 보고, 마우스가 가리키는 지점을 찾는다.
+        Plane ground = new Plane(Vector3.up, transform.position);
+        Ray ray = _camera.ScreenPointToRay(_inputHandler.MousePosition);
+        if (!ground.Raycast(ray, out float distance)) return;
+
+        Vector3 direction = ray.GetPoint(distance) - transform.position;
+        if (direction.sqrMagnitude < 0.01f) return;
+        transform.rotation = Quaternion.LookRotation(direction);
+    }
+}
