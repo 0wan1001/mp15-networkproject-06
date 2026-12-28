@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Services.Multiplayer;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>방 만들기, 입장의 결과. Ignored는 다른 일을 처리하는 중이거나 이미 방에 있어서 아무것도 하지 않았다는 뜻이다.</summary>
 public enum RoomResult
@@ -35,6 +36,7 @@ public static class RoomService
     private const string InvalidCodeMessage = "failed validation";
 
     private static ISession _session;
+    private static bool _hasDisconnectNotice;
 
     /// <summary>방 정보를 읽을 수 있게 되었을 때와 바뀌었을 때</summary>
     public static event Action OnRoomChanged;
@@ -97,8 +99,7 @@ public static class RoomService
         SetSession(null);
         try
         {
-            if (session.IsHost) await session.AsHost().DeleteAsync();
-            else await session.LeaveAsync();
+            await CloseSessionAsync(session);
         }
         catch (Exception exception)
         {
@@ -111,6 +112,26 @@ public static class RoomService
             IsBusy = false;
         }
         SceneFlow.LoadLocal(SceneFlow.Lobby);
+    }
+
+    /// <summary>접속이 끊기면 방을 정리하고 로비로 간다. NetworkBootstrap이 부른다. 직접 나갔을 때는 아무것도 하지 않는다.</summary>
+    public static async Task HandleConnectionLostAsync()
+    {
+        // 입장 중에 끊기면 처리가 끝나야 방에 있는지 알 수 있다.
+        // 게임을 끌 때도 불리므로 적어도 한 프레임은 기다려서 끄는 중인지 확인한다.
+        do await Task.Yield(); while (IsBusy);
+        if (Application.exitCancellationToken.IsCancellationRequested || !IsInRoom) return;
+
+        _hasDisconnectNotice = true;
+        await LeaveAsync();
+    }
+
+    /// <summary>연결이 끊겨 로비로 돌아왔는지. 안내가 한 번만 뜨도록 읽으면 지워진다. LobbyUI가 부른다.</summary>
+    public static bool TakeDisconnectNotice()
+    {
+        bool hasNotice = _hasDisconnectNotice;
+        _hasDisconnectNotice = false;
+        return hasNotice;
     }
 
     /// <summary>방을 "게임 중"으로 바꾸고 새 입장을 막는다. 방장이 게임을 시작하기 전에 부른다. 실패하면 false다.</summary>
@@ -138,6 +159,11 @@ public static class RoomService
         try
         {
             await PlayerAccount.SignInAsync();
+            // 인터넷이 끊긴 채 나간 방은 서비스에 남아서 새 방에 못 들어가게 막는다. 먼저 정리한다.
+            foreach (ISession leftover in new List<ISession>(MultiplayerService.Instance.Sessions.Values))
+            {
+                await CloseSessionAsync(leftover);
+            }
             await enter();
             return RoomResult.Success;
         }
@@ -145,6 +171,12 @@ public static class RoomService
         {
             RoomResult result = ToResult(exception);
             if (result == RoomResult.ConnectionFailed) Debug.LogWarning($"방 접속 실패: {exception}");
+            // 대기실 화면이 먼저 열린 뒤에 실패하면 방 없이 대기실에 갇힌다.
+            if (SceneManager.GetActiveScene().name != SceneFlow.Lobby)
+            {
+                _hasDisconnectNotice = true;
+                SceneFlow.LoadLocal(SceneFlow.Lobby);
+            }
             return result;
         }
         finally
@@ -152,6 +184,9 @@ public static class RoomService
             IsBusy = false;
         }
     }
+
+    private static Task CloseSessionAsync(ISession session) =>
+        session.IsHost ? session.AsHost().DeleteAsync() : session.LeaveAsync();
 
     private static async Task<bool> SetInGameAsync(bool isInGame)
     {
