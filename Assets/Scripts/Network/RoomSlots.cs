@@ -77,6 +77,28 @@ public class RoomSlots : NetworkBehaviour
     /// <summary>칸의 페인트 색을 읽는다.</summary>
     public Color32 GetColor(RoomSlot slot) => _paintColors.GetColor(slot.ColorIndex);
 
+    /// <summary>내 캐릭터를 바꿔 달라고 호스트에게 요청한다. 받아들여지면 OnChanged로 알린다.</summary>
+    public void RequestCharacter(CharacterType character) => ChangeCharacterRpc(character);
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void ChangeCharacterRpc(CharacterType character, RpcParams rpcParams = default)
+    {
+        if (character == CharacterType.None || !Enum.IsDefined(typeof(CharacterType), character)) return;
+
+        int number = _numbers.GetNumber(rpcParams.Receive.SenderClientId);
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            RoomSlot slot = _slots[i];
+            if (slot.Number != number) continue;
+            // 준비한 뒤에는 바꿀 수 없다.
+            if (slot.IsReady) return;
+
+            slot.Character = character;
+            _slots[i] = slot;
+            return;
+        }
+    }
+
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     private void RegisterRpc(FixedString64Bytes nickname, RpcParams rpcParams = default)
     {

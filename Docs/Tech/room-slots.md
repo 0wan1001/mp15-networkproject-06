@@ -10,10 +10,12 @@
 | `Network/RoomSlot` | 한 칸의 값과 캐릭터 종류(`CharacterType`) |
 | `Network/RoomSlots` | 4칸 목록. 호스트만 채우고 비운다. `PlayerNumbers` 프리팹에 붙는다 |
 | `Network/PaintColorData` | 페인트 색 10개. 에셋은 `Assets/Data/PaintColors` |
-| `UI/RoomSlotUI` | `Room` 씬의 한 칸. 칸마다 하나씩 붙는다 |
+| `UI/RoomSlotUI` | `Room` 씬의 한 칸. 칸마다 하나씩 붙는다. 캐릭터가 바뀌면 무대에 알린다 |
+| `Room/RoomCharacterStage` | 카드에 보일 3D 캐릭터를 세우는 무대. 화면 밖(`Room` 씬의 `CharacterStage`)에 있고, 전용 카메라가 네 자리를 `UI_Room_Characters` 한 장에 찍는다. 카드는 그중 자기 자리만 보여 준다 |
 
 ## 흐름
 - **들어옴:** 각 PC가 닉네임을 호스트에게 보냄 → 호스트가 팀과 색을 정해 칸을 채움 → 모두에게 전달
+- **캐릭터 변경:** 내 카드의 화살표 → `RequestCharacter` → 호스트가 준비 전인지 확인하고 바꿈 → 모두에게 전달
 - **나감:** `PlayerNumbers`가 번호를 비움 → 호스트가 같은 번호의 칸을 비움
 - **게임에 갔다 옴:** 오브젝트가 씬과 함께 사라지지 않아서 값이 그대로 남는다
 
@@ -25,6 +27,7 @@ if (slots != null && slots.TryGetSlot(number, out RoomSlot slot))   // number는
 {
     Color32 color = slots.GetColor(slot);
     int team = slot.Team;                             // 1~2, 개인전은 0
+    CharacterType character = slot.Character;         // 아직 안 골랐으면 None
 }
 ```
 
@@ -33,5 +36,6 @@ if (slots != null && slots.TryGetSlot(number, out RoomSlot slot))   // number는
 - 색은 번호로 보낸다. `PaintColors` 에셋의 색 순서를 바꾸면 처음 받는 색도 바뀐다.
 
 ## 아직 없는 것
-- 캐릭터, 팀, 색, 준비를 바꾸는 요청
+- 팀, 색, 준비를 바꾸는 요청
+- 고른 캐릭터로 게임 시작하기. 지금은 모두 블레이즈로 나온다
 - 대기실로 돌아왔을 때 준비 초기화 (준비 / 시작을 만들 때 넣는다)
