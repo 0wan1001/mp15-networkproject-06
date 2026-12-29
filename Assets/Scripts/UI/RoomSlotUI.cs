@@ -5,6 +5,9 @@ using UnityEngine.UI;
 /// <summary>대기실 슬롯 한 칸. 맡은 번호의 값을 RoomSlots에서 읽어 보여 준다. 칸마다 하나씩 붙인다.</summary>
 public class RoomSlotUI : MonoBehaviour
 {
+    // 순서가 CharacterType과 같다.
+    private static readonly string[] CharacterNames = { "블레이즈", "닥터 스플래시", "헥스", "글리치" };
+
     [Tooltip("보여 줄 플레이어 번호 (1~4)")]
     [Range(1, PlayerNumbers.MaxPlayers)]
     [SerializeField] private int _number = 1;
@@ -30,8 +33,18 @@ public class RoomSlotUI : MonoBehaviour
     [SerializeField] private Text _nameText;
     [Tooltip("캐릭터를 안 골랐을 때 켜는 ? 그림")]
     [SerializeField] private GameObject _unknownCharacter;
-    [Tooltip("고른 캐릭터 글자")]
+    [Tooltip("고른 캐릭터가 보이는 그림. 무대를 찍은 RenderTexture에서 내 자리만 보여 준다")]
+    [SerializeField] private RawImage _character;
+    [Tooltip("캐릭터를 세우는 무대")]
+    [SerializeField] private RoomCharacterStage _stage;
+    [Tooltip("고른 캐릭터 이름")]
     [SerializeField] private Text _characterText;
+
+    [Header("캐릭터 선택")]
+    [Tooltip("이전 캐릭터 버튼. 내 칸에서 준비하기 전에만 켠다")]
+    [SerializeField] private Button _previousButton;
+    [Tooltip("다음 캐릭터 버튼. 내 칸에서 준비하기 전에만 켠다")]
+    [SerializeField] private Button _nextButton;
 
     [Header("태그")]
     [Tooltip("방장 태그")]
@@ -51,6 +64,12 @@ public class RoomSlotUI : MonoBehaviour
     [Tooltip("상태 글자")]
     [SerializeField] private Text _stateText;
 
+    private void Awake()
+    {
+        _previousButton.onClick.AddListener(() => ChangeCharacter(-1));
+        _nextButton.onClick.AddListener(() => ChangeCharacter(1));
+    }
+
     private void OnEnable()
     {
         RoomSlots.OnChanged += Refresh;
@@ -67,6 +86,7 @@ public class RoomSlotUI : MonoBehaviour
         bool hasPlayer = slots != null && slots.TryGetSlot(_number, out slot);
         _content.SetActive(hasPlayer);
         _emptyContent.SetActive(!hasPlayer);
+        _stage.Show(_number, slot.Character);
         if (!hasPlayer)
         {
             _card.sprite = _emptyCard;
@@ -82,7 +102,10 @@ public class RoomSlotUI : MonoBehaviour
         _footCircle.color = slots.GetColor(slot);
         _nameText.text = slot.Nickname.ToString();
         _unknownCharacter.SetActive(!hasCharacter);
-        _characterText.text = hasCharacter ? slot.Character.ToString() : string.Empty;
+        _character.gameObject.SetActive(hasCharacter);
+        _characterText.text = hasCharacter ? CharacterNames[(int)slot.Character - 1] : string.Empty;
+        _previousButton.gameObject.SetActive(isMine && !slot.IsReady);
+        _nextButton.gameObject.SetActive(isMine && !slot.IsReady);
 
         _hostTag.SetActive(isHost);
         _mineTag.SetActive(isMine);
@@ -90,6 +113,17 @@ public class RoomSlotUI : MonoBehaviour
         _teamText.text = $"{slot.Team}팀";
         _stateTag.sprite = slot.IsReady ? _readyTag : _waitingTag;
         _stateText.text = GetStateText(slot, isHost, hasCharacter);
+    }
+
+    // 아직 안 골랐으면 다음은 첫 번째, 이전은 마지막 캐릭터다.
+    private void ChangeCharacter(int step)
+    {
+        if (!RoomSlots.Instance.TryGetSlot(_number, out RoomSlot slot)) return;
+
+        int count = CharacterNames.Length;
+        int index = slot.Character == CharacterType.None && step < 0 ? 0 : (int)slot.Character - 1;
+        index = (index + step + count) % count;
+        RoomSlots.Instance.RequestCharacter((CharacterType)(index + 1));
     }
 
     private static string GetStateText(RoomSlot slot, bool isHost, bool hasCharacter)
