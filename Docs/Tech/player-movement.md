@@ -7,7 +7,7 @@
 ## 구성
 | 파일 (`Assets/Scripts/Game/Player/`) | 하는 일 |
 |---|---|
-| `CharacterData` | 캐릭터 수치 (지금은 이동 속도) |
+| `CharacterData` | 캐릭터 수치. 여기서는 이동 속도만 씀 |
 | `PlayerInputHandler` | 내 키보드·마우스 입력 받기. 다른 스크립트는 읽기만 함 |
 | `PlayerMovement` | 이동, 마우스 쪽 보기 |
 | `TopDownCamera` | 내 캐릭터 따라가기 |

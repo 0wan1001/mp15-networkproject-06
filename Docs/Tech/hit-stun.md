@@ -8,6 +8,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `Assets/Scripts/Game/Player/PlayerHitState` | 칸 세기, 기절, 무적. `Player.prefab`에 붙어 있음 |
+| `Assets/Scripts/Game/Player/PlayerBlink` | 무적인 동안 0.1초 간격으로 캐릭터를 깜빡이게 함. 각 PC가 자기 화면에서 처리하고 판정에는 영향 없음 |
 | `Assets/Scripts/Game/Player/HitPhase` | 상태 이름 (평소, 무적, 기절) |
 | `Assets/Scripts/Game/Player/HitRuleData` | 칸 수와 시간을 담는 데이터 |
 | `Assets/Data/HitRule.asset` | 실제 수치 (3칸, 기절 3초, 무적 0.75초). 모든 캐릭터가 같이 씀 |
@@ -36,6 +37,7 @@ if (_hitState.IsStunned) return;
 - 누가 맞았는지 찾는 일과 바닥 칠하기는 부르는 쪽이 한다. 무적이어도 바닥은 칠한다.
 - `TakeHit()`은 팀을 확인하지 않는다. 지금은 부르면 누구든 맞는다.
 - `Gauge`는 기절 중에 3이고, 깨어날 때 0이 된다.
+- `PlayerBlink`는 무적이 아니면 `Model`의 Renderer를 켜 둔다. 수풀 숨기처럼 캐릭터를 숨기는 기능을 만들 때는 서로 부딪히지 않게 맞춘다.
 - 이동은 본인 PC가 정하므로, 방장이 아닌 사람은 기절 소식을 받은 뒤에 멈춘다.
 
 ## 아직 없는 것
