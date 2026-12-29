@@ -140,6 +140,9 @@ crashlytics-build.properties
 # Rider 개인 설정
 /.idea/
 
+# 유니티가 자동으로 만드는 씬 템플릿 설정 (사용 안 함)
+/ProjectSettings/SceneTemplateSettings.json
+
 # 외부 에셋 (유료 에셋 재배포 방지. 팀원마다 직접 받아 넣는다)
 /[Aa]ssets/ThirdParty/*
 !/[Aa]ssets/ThirdParty/.gitkeep
