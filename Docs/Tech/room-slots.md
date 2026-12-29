@@ -1,0 +1,37 @@
+# 플레이어 슬롯 동기화
+
+## 목적
+대기실 4칸(닉네임, 캐릭터, 팀, 색, 준비)을 모두에게 똑같이 보여 준다.
+규칙은 [방 접속 명세](../Design/10-방-접속-명세.md) 3번을 따른다.
+
+## 구성
+| 파일 (`Assets/Scripts/`) | 하는 일 |
+|---|---|
+| `Network/RoomSlot` | 한 칸의 값과 캐릭터 종류(`CharacterType`) |
+| `Network/RoomSlots` | 4칸 목록. 호스트만 채우고 비운다. `PlayerNumbers` 프리팹에 붙는다 |
+| `Network/PaintColorData` | 페인트 색 10개. 에셋은 `Assets/Data/PaintColors` |
+| `UI/RoomSlotUI` | `Room` 씬의 한 칸. 칸마다 하나씩 붙는다 |
+
+## 흐름
+- **들어옴:** 각 PC가 닉네임을 호스트에게 보냄 → 호스트가 팀과 색을 정해 칸을 채움 → 모두에게 전달
+- **나감:** `PlayerNumbers`가 번호를 비움 → 호스트가 같은 번호의 칸을 비움
+- **게임에 갔다 옴:** 오브젝트가 씬과 함께 사라지지 않아서 값이 그대로 남는다
+
+## 쓰는 방법
+```csharp
+RoomSlots.OnChanged += Refresh;                       // 값이 바뀌었을 때. 화면을 켤 때도 한 번 읽는다
+RoomSlots slots = RoomSlots.Instance;                 // 접속 전과 나간 뒤에는 null
+if (slots != null && slots.TryGetSlot(number, out RoomSlot slot))   // number는 플레이어 번호 1~4
+{
+    Color32 color = slots.GetColor(slot);
+    int team = slot.Team;                             // 1~2, 개인전은 0
+}
+```
+
+## 지킬 것
+- 닉네임, 플레이어 번호, 방 정보가 호스트에 모이는 순서는 정해져 있지 않다. 호스트는 닉네임을 받아 두고, 셋이 다 모이면 칸을 채운다.
+- 색은 번호로 보낸다. `PaintColors` 에셋의 색 순서를 바꾸면 처음 받는 색도 바뀐다.
+
+## 아직 없는 것
+- 캐릭터, 팀, 색, 준비를 바꾸는 요청
+- 대기실로 돌아왔을 때 준비 초기화 (준비 / 시작을 만들 때 넣는다)
