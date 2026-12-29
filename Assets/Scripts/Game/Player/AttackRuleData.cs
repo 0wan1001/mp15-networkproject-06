@@ -19,6 +19,10 @@ public class AttackRuleData : ScriptableObject
     [Range(0.1f, 1.3f)]
     [SerializeField] private float _fireHeight = 1f;
 
+    [Tooltip("총알이 가장 높이 올라가는 높이 (발바닥 기준, m, 1.3~1.55). 더 높으면 넘을 수 있는 담(1.4m) 위로 지나간다")]
+    [Range(1.3f, 1.55f)]
+    [SerializeField] private float _peakHeight = 1.5f;
+
     [Tooltip("발사 간격보다 이만큼 일찍 온 요청까지 받아 준다 (초, 0~0.3). 인터넷 지연이 흔들려도 총알이 거절되지 않게 한다")]
     [Range(0f, 0.3f)]
     [SerializeField] private float _fireTimeTolerance = 0.1f;
@@ -31,6 +35,9 @@ public class AttackRuleData : ScriptableObject
 
     /// <summary>총알이 나가는 높이 (발바닥 기준, m)</summary>
     public float FireHeight => _fireHeight;
+
+    /// <summary>총알이 가장 높이 올라가는 높이 (발바닥 기준, m)</summary>
+    public float PeakHeight => _peakHeight;
 
     /// <summary>발사 시간 여유 (초)</summary>
     public float FireTimeTolerance => _fireTimeTolerance;

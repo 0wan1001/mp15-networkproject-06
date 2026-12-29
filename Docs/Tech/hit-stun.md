@@ -10,13 +10,13 @@
 | `Assets/Scripts/Game/Player/PlayerHitState` | 칸 세기, 기절, 무적. `Player.prefab`에 붙어 있음 |
 | `Assets/Scripts/Game/Player/HitPhase` | 상태 이름 (평소, 무적, 기절) |
 | `Assets/Scripts/Game/Player/HitRuleData` | 칸 수와 시간을 담는 데이터 |
-| `Assets/Data/HitRule.asset` | 실제 수치 (3칸, 기절 3초, 무적 0.2초). 모든 캐릭터가 같이 씀 |
+| `Assets/Data/HitRule.asset` | 실제 수치 (3칸, 기절 3초, 무적 0.75초). 모든 캐릭터가 같이 씀 |
 
 ## 흐름
 | 지금 상태 | 일어난 일 | 다음 상태 |
 |---|---|---|
-| 평소 | 맞음 (1~2칸째) | 0.2초 무적 → 평소 |
-| 평소 | 맞음 (3칸째) | 3초 기절 → 0칸, 0.2초 무적 → 평소 |
+| 평소 | 맞음 (1~2칸째) | 0.75초 무적 → 평소 |
+| 평소 | 맞음 (3칸째) | 3초 기절 → 0칸, 0.75초 무적 → 평소 |
 | 무적, 기절 | 맞음 | 무시. 기절 시간도 늘지 않음 |
 
 기절 중에는 `PlayerMovement`가 이동과 회전을 멈춘다.
