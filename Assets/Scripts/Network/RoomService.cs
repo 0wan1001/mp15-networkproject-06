@@ -14,7 +14,36 @@ public enum RoomResult
     Full,
     InGame,
     CodeNotFound,
+    RoomGone,
     ConnectionFailed,
+}
+
+/// <summary>방 리스트에 보여 줄 방 하나의 정보. RoomService.GetRoomsAsync로 받는다.</summary>
+public readonly struct RoomInfo
+{
+    public RoomInfo(string id, RoomSettings settings, int playerCount, int maxPlayers, bool isInGame)
+    {
+        Id = id;
+        Settings = settings;
+        PlayerCount = playerCount;
+        MaxPlayers = maxPlayers;
+        IsInGame = isInGame;
+    }
+
+    /// <summary>방을 구분하는 값. 방 코드와 다르며 RoomService.JoinByIdAsync에 넘긴다.</summary>
+    public string Id { get; }
+
+    /// <summary>제목, 맵, 모드, 아이템 여부</summary>
+    public RoomSettings Settings { get; }
+
+    /// <summary>지금 인원 (명)</summary>
+    public int PlayerCount { get; }
+
+    /// <summary>최대 인원 (명)</summary>
+    public int MaxPlayers { get; }
+
+    /// <summary>게임 중이라 들어갈 수 없는지</summary>
+    public bool IsInGame { get; }
 }
 
 /// <summary>
@@ -55,14 +84,10 @@ public static class RoomService
     public static string Code => _session.Code;
 
     /// <summary>게임 중인지. 방에 있을 때만 읽는다.</summary>
-    public static bool IsInGame => ReadFlag(InGameKey);
+    public static bool IsInGame => ReadFlag(_session.Properties, InGameKey);
 
     /// <summary>제목, 맵, 모드, 아이템 여부. 방에 있을 때만 읽는다.</summary>
-    public static RoomSettings Settings => new(
-        _session.Name,
-        int.Parse(_session.Properties[MapKey].Value),
-        (RoomMode)int.Parse(_session.Properties[ModeKey].Value),
-        ReadFlag(ItemsKey));
+    public static RoomSettings Settings => ReadSettings(_session.Name, _session.Properties);
 
     /// <summary>방에 빨리 들어가도록 미리 로그인해 둔다. LobbyUI가 부른다. 실패하면 방에 들어갈 때 다시 한다.</summary>
     public static async Task PrepareAsync()
@@ -104,6 +129,48 @@ public static class RoomService
 
         return EnterAsync(async () =>
             SetSession(await MultiplayerService.Instance.JoinSessionByCodeAsync(normalizedCode)));
+    }
+
+    /// <summary>방 리스트에서 고른 방으로 들어간다. id는 RoomInfo.Id다. 대기실 화면은 방장을 따라 열린다.</summary>
+    public static async Task<RoomResult> JoinByIdAsync(string id)
+    {
+        RoomResult result = await EnterAsync(async () =>
+            SetSession(await MultiplayerService.Instance.JoinSessionByIdAsync(id)));
+        // 코드를 넣은 것이 아니므로 "코드에 맞는 방이 없습니다"로 안내하지 않는다.
+        return result == RoomResult.CodeNotFound ? RoomResult.RoomGone : result;
+    }
+
+    /// <summary>
+    /// 열린 방을 가져온다. 게임 중인 방은 넣고, 대기 중인데 꽉 찬 방은 뺀다. 실패하면 null이다.
+    /// 1초 안에 다시 부르면 서비스가 거절하므로 부르는 쪽에서 간격을 둔다.
+    /// </summary>
+    public static async Task<List<RoomInfo>> GetRoomsAsync()
+    {
+        try
+        {
+            await SignInAsync();
+            QuerySessionsResults results = await MultiplayerService.Instance.QuerySessionsAsync(new QuerySessionsOptions());
+
+            List<RoomInfo> rooms = new();
+            foreach (ISessionInfo info in results.Sessions)
+            {
+                bool isInGame = ReadFlag(info.Properties, InGameKey);
+                if (info.AvailableSlots == 0 && !isInGame) continue;
+
+                rooms.Add(new RoomInfo(
+                    info.Id,
+                    ReadSettings(info.Name, info.Properties),
+                    info.MaxPlayers - info.AvailableSlots,
+                    info.MaxPlayers,
+                    isInGame));
+            }
+            return rooms;
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"방 리스트 조회 실패: {exception}");
+            return null;
+        }
     }
 
     /// <summary>방에서 나가 로비로 간다. 방장이면 방을 없앤다.</summary>
@@ -163,6 +230,7 @@ public static class RoomService
         RoomResult.Full => "방이 가득 찼습니다",
         RoomResult.InGame => "이미 게임 중인 방입니다",
         RoomResult.CodeNotFound => "코드에 맞는 방이 없습니다",
+        RoomResult.RoomGone => "이미 사라진 방입니다. 목록을 새로 고칩니다",
         RoomResult.ConnectionFailed => "서버에 연결하지 못했습니다",
         _ => string.Empty,
     };
@@ -274,5 +342,12 @@ public static class RoomService
 
     private static SessionProperty MakeFlag(bool value) => new(value ? "1" : "0");
 
-    private static bool ReadFlag(string key) => _session.Properties[key].Value == "1";
+    private static bool ReadFlag(IReadOnlyDictionary<string, SessionProperty> properties, string key) =>
+        properties[key].Value == "1";
+
+    private static RoomSettings ReadSettings(string title, IReadOnlyDictionary<string, SessionProperty> properties) => new(
+        title,
+        int.Parse(properties[MapKey].Value),
+        (RoomMode)int.Parse(properties[ModeKey].Value),
+        ReadFlag(properties, ItemsKey));
 }
