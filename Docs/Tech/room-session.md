@@ -44,6 +44,8 @@ string nickname = PlayerAccount.Nickname;        // 내 닉네임
 ```
 
 ## 지킬 것
+- 로비에 들어오면 `RoomService.PrepareAsync()`가 미리 로그인한다. 방 만들기와 입장을 처음 누를 때 약 0.5초가 줄어든다.
+- Relay 지역은 도쿄(`asia-northeast1`)로 고정했다. 외국에서 하는 사람이 있으면 `RoomService`의 `RelayRegion`을 다시 정한다.
 - `StartHost`, `StartClient`, `Shutdown`을 직접 부르지 않는다. 세션이 한다.
 - 참가자는 대기실 화면이 먼저 열리고 약 0.4초 뒤에 방 정보가 온다. 화면을 켤 때 `IsInRoom`을 확인하고 `OnRoomChanged`도 구독한다.
 - `CloseEntryAsync`, `OpenEntryAsync`가 false를 주면 서버에 저장되지 않은 것이다. 다시 부르지 않으면 방 상태가 그대로 남는다.

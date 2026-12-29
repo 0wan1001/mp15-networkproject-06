@@ -35,7 +35,11 @@ public static class RoomService
     private const string InvalidCharacterMessage = "invalid character";
     private const string InvalidCodeMessage = "failed validation";
 
+    // 도쿄. 지정하지 않으면 방을 만들 때마다 가장 빠른 지역을 재느라 0.7초 넘게 더 걸린다. 한국 지역은 없다.
+    private const string RelayRegion = "asia-northeast1";
+
     private static ISession _session;
+    private static Task _signInTask;
     private static bool _hasDisconnectNotice;
 
     /// <summary>방 정보를 읽을 수 있게 되었을 때와 바뀌었을 때</summary>
@@ -60,6 +64,19 @@ public static class RoomService
         (RoomMode)int.Parse(_session.Properties[ModeKey].Value),
         ReadFlag(ItemsKey));
 
+    /// <summary>방에 빨리 들어가도록 미리 로그인해 둔다. LobbyUI가 부른다. 실패하면 방에 들어갈 때 다시 한다.</summary>
+    public static async Task PrepareAsync()
+    {
+        try
+        {
+            await SignInAsync();
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"미리 로그인 실패: {exception}");
+        }
+    }
+
     /// <summary>방을 만들고 대기실로 간다. 부른 사람이 방장이 된다.</summary>
     public static Task<RoomResult> CreateAsync(RoomSettings settings) => EnterAsync(async () =>
     {
@@ -74,7 +91,7 @@ public static class RoomService
                 [ItemsKey] = MakeFlag(settings.HasItems),
                 [InGameKey] = MakeFlag(false),
             },
-        }.WithRelayNetwork();
+        }.WithRelayNetwork(RelayRegion);
         SetSession(await MultiplayerService.Instance.CreateSessionAsync(options));
         SceneFlow.LoadForEveryone(SceneFlow.Room);
     });
@@ -158,7 +175,7 @@ public static class RoomService
         IsBusy = true;
         try
         {
-            await PlayerAccount.SignInAsync();
+            await SignInAsync();
             // 인터넷이 끊긴 채 나간 방은 서비스에 남아서 새 방에 못 들어가게 막는다. 먼저 정리한다.
             foreach (ISession leftover in new List<ISession>(MultiplayerService.Instance.Sessions.Values))
             {
@@ -183,6 +200,13 @@ public static class RoomService
         {
             IsBusy = false;
         }
+    }
+
+    // 미리 로그인하는 중에 버튼을 누르면 새로 하지 않고 하던 것을 기다린다. 동시에 두 번 하면 예외가 난다.
+    private static Task SignInAsync()
+    {
+        if (_signInTask == null || _signInTask.IsCompleted) _signInTask = PlayerAccount.SignInAsync();
+        return _signInTask;
     }
 
     private static Task CloseSessionAsync(ISession session) =>

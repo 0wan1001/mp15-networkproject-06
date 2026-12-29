@@ -16,7 +16,7 @@ public class JoinRoomPopup : MonoBehaviour
     [Tooltip("닫기 버튼")]
     [SerializeField] private Button _closeButton;
 
-    [Tooltip("실패 이유 글자")]
+    [Tooltip("실패 이유와 기다리는 중 글자")]
     [SerializeField] private Text _messageText;
 
     private void Awake()
@@ -37,7 +37,7 @@ public class JoinRoomPopup : MonoBehaviour
     private async void Join()
     {
         _group.interactable = false;
-        _messageText.text = string.Empty;
+        _messageText.text = "입장 중...";
 
         RoomResult result = await RoomService.JoinByCodeAsync(_codeInput.text);
 
