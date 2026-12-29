@@ -31,7 +31,7 @@ public class CreateRoomPopup : MonoBehaviour
     [SerializeField] private Text _modeText;
 
     [Header("아래쪽")]
-    [Tooltip("실패 이유 글자")]
+    [Tooltip("실패 이유와 기다리는 중 글자")]
     [SerializeField] private Text _messageText;
     [Tooltip("방 생성 버튼")]
     [SerializeField] private Button _createButton;
@@ -95,7 +95,7 @@ public class CreateRoomPopup : MonoBehaviour
     private async void Create()
     {
         _group.interactable = false;
-        _messageText.text = string.Empty;
+        _messageText.text = "방 만드는 중...";
 
         RoomResult result = await RoomService.CreateAsync(new RoomSettings(_titleInput.text, _mapNumber, _mode, _hasItems));
 
