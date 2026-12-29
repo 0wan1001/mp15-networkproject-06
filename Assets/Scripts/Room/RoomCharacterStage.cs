@@ -4,6 +4,8 @@ using UnityEngine;
 public class RoomCharacterStage : MonoBehaviour
 {
     private static readonly int LobbyIdle = Animator.StringToHash("Lobby_Idle1");
+    private static readonly int LobbyReady = Animator.StringToHash("Lobby_Ready");
+    private const float BlendTime = 0.15f; // 초
 
     [Tooltip("캐릭터 프리팹. 순서가 CharacterType과 같다 (블레이즈, 닥터 스플래시, 헥스, 글리치)")]
     [SerializeField] private GameObject[] _characterPrefabs;
@@ -12,18 +14,28 @@ public class RoomCharacterStage : MonoBehaviour
 
     private readonly CharacterType[] _shown = new CharacterType[PlayerNumbers.MaxPlayers];
     private readonly GameObject[] _models = new GameObject[PlayerNumbers.MaxPlayers];
+    private readonly bool[] _isReady = new bool[PlayerNumbers.MaxPlayers];
 
-    /// <summary>번호의 자리에 캐릭터를 세운다. None이면 비운다. 이미 서 있는 캐릭터면 그대로 둔다.</summary>
-    public void Show(int number, CharacterType character)
+    /// <summary>번호의 자리에 캐릭터를 세운다. None이면 비운다. 준비했으면 준비 동작을 하고 그 자세로 있는다.</summary>
+    public void Show(int number, CharacterType character, bool isReady)
     {
         int index = number - 1;
-        if (_shown[index] == character) return;
+        bool isReadyChanged = _isReady[index] != isReady;
+        _isReady[index] = isReady;
+        int motion = isReady ? LobbyReady : LobbyIdle;
+
+        if (_shown[index] == character)
+        {
+            if (isReadyChanged && character != CharacterType.None)
+                _models[index].GetComponentInChildren<Animator>().CrossFadeInFixedTime(motion, BlendTime);
+            return;
+        }
 
         _shown[index] = character;
         if (_models[index] != null) Destroy(_models[index]);
         if (character == CharacterType.None) return;
 
         _models[index] = Instantiate(_characterPrefabs[(int)character - 1], _spots[index]);
-        _models[index].GetComponentInChildren<Animator>().Play(LobbyIdle);
+        _models[index].GetComponentInChildren<Animator>().Play(motion);
     }
 }
