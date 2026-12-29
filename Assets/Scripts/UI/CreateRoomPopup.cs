@@ -17,6 +17,10 @@ public class CreateRoomPopup : MonoBehaviour
     [SerializeField] private Button _nextMapButton;
     [Tooltip("맵 이름 글자")]
     [SerializeField] private Text _mapText;
+    [Tooltip("맵 그림이 나오는 칸")]
+    [SerializeField] private Image _mapImage;
+    [Tooltip("맵 그림. 순서가 맵 번호 1~3과 같다 (놀이공원, 채굴장, 페인트공장)")]
+    [SerializeField] private Sprite[] _mapSprites;
 
     [Header("아이템전 / 노템전")]
     [Tooltip("좌우 화살표 버튼. 둘 중 하나라 어느 쪽을 눌러도 바뀐다")]
@@ -87,6 +91,7 @@ public class CreateRoomPopup : MonoBehaviour
     private void ShowChoices()
     {
         _mapText.text = RoomSettings.GetMapName(_mapNumber);
+        _mapImage.sprite = _mapSprites[_mapNumber - 1];
         _itemText.text = _hasItems ? "아이템전" : "노템전";
         _modeText.text = _mode == RoomMode.Solo ? "개인전" : "팀전";
     }

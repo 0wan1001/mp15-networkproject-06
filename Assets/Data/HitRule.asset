@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HitRuleData
   _maxGauge: 3
   _stunDuration: 3
-  _invincibleDuration: 0.2
+  _invincibleDuration: 0.75

@@ -15,6 +15,9 @@ public class PlayerMovement : NetworkBehaviour
     private PlayerHitState _hitState;
     private Camera _camera;
 
+    /// <summary>마우스가 가리키는 바닥 위치. 내 캐릭터에서만 맞는 값이다. 공격 스크립트가 읽는다.</summary>
+    public Vector3 AimPoint { get; private set; }
+
     private void Awake()
     {
         CacheComponents();
@@ -60,7 +63,8 @@ public class PlayerMovement : NetworkBehaviour
         Ray ray = _camera.ScreenPointToRay(_inputHandler.MousePosition);
         if (!ground.Raycast(ray, out float distance)) return;
 
-        Vector3 direction = ray.GetPoint(distance) - transform.position;
+        AimPoint = ray.GetPoint(distance);
+        Vector3 direction = AimPoint - transform.position;
         if (direction.sqrMagnitude < 0.01f) return;
         transform.rotation = Quaternion.LookRotation(direction);
     }

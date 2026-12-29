@@ -48300,6 +48300,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 763830306531657558}
+  - component: {fileID: 3275102506545693391}
   m_Layer: 0
   m_Name: Map_Carnival
   m_TagString: Untagged
@@ -48334,6 +48335,23 @@ Transform:
   - {fileID: 4192439563328654612}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3275102506545693391
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6043169693973276629}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb19b790ab34e244eae79b5ed0730ee0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameMap
+  _spawnPoints:
+  - {fileID: 4788775757616021131}
+  - {fileID: 1640920319840738339}
+  - {fileID: 5754096284503267081}
+  - {fileID: 5818768280196604389}
 --- !u!1 &6057522339849367880
 GameObject:
   m_ObjectHideFlags: 0

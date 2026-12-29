@@ -11700,6 +11700,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2081005093928667826}
+  - component: {fileID: 7171667446008162358}
   m_Layer: 0
   m_Name: Map_Gold
   m_TagString: Untagged
@@ -11732,6 +11733,23 @@ Transform:
   - {fileID: 4919480995757305864}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7171667446008162358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4275122749681418786}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb19b790ab34e244eae79b5ed0730ee0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameMap
+  _spawnPoints:
+  - {fileID: 8990315429667164777}
+  - {fileID: 3572850543201536482}
+  - {fileID: 1617503753449637357}
+  - {fileID: 4198118875541326103}
 --- !u!1 &4316040841652248802
 GameObject:
   m_ObjectHideFlags: 0

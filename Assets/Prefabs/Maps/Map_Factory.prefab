@@ -31451,6 +31451,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7640056196847249867}
+  - component: {fileID: 1062233408383723948}
   m_Layer: 0
   m_Name: Map_Factory
   m_TagString: Untagged
@@ -31483,6 +31484,23 @@ Transform:
   - {fileID: 288800948620677816}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1062233408383723948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8139926668967573050}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bb19b790ab34e244eae79b5ed0730ee0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameMap
+  _spawnPoints:
+  - {fileID: 6708502861440785623}
+  - {fileID: 703656719122823621}
+  - {fileID: 1536408305937766280}
+  - {fileID: 6410045588018814721}
 --- !u!1 &8154591486228901861
 GameObject:
   m_ObjectHideFlags: 0

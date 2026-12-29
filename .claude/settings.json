@@ -30,6 +30,12 @@
       "Bash(git reset --hard:*)",
       "Bash(git clean:*)",
       "Bash(git branch -D:*)",
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push * *:main)",
+      "PowerShell(git push * main)",
+      "PowerShell(git push * main *)",
+      "PowerShell(git push * *:main)",
       "Bash(git push origin --delete main)",
       "Bash(git push origin --delete prod)",
       "Bash(git push origin --delete develop)",
@@ -64,10 +70,6 @@
       "Read(./UserSettings/**)"
     ],
     "ask": [
-      "Bash(git push:*)",
-      "PowerShell(git push:*)",
-      "Bash(gh pr merge:*)",
-      "PowerShell(gh pr merge:*)",
       "PowerShell(Remove-Item * -Recurse*)",
       "PowerShell(rm * -Recurse*)"
     ]
