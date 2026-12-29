@@ -15,7 +15,17 @@
 ## 흐름
 입력 → `PlayerMovement`가 `CharacterController`로 이동 → `NetworkTransform`(소유자 권한)이 다른 PC에 전송
 
+## 크기와 카메라
+| 항목 | 값 | 바꾸는 곳 |
+|---|---|---|
+| 보이는 크기 | 1.8배 | `Player.prefab`의 `Model` Scale |
+| 충돌 크기 | 반지름 0.55m, 키 1.8m | `Player.prefab`의 `CharacterController` |
+| 카메라 | 거리 44m, 각도 60도, Field of View 30 | 씬마다 메인 카메라의 `TopDownCamera`와 `Camera` |
+| 그림자 거리 | 76m (맵 3개는 `MapShadowDistance`가 72~76m로 따로 정함) | `PC_RPAsset` |
+
 ## 지킬 것
+- 맨 위 `Player`의 Scale은 1로 둔다. 키우면 충돌 크기도 같이 커져 좁은 길에 낀다. 보이는 크기는 `Model`만 바꾼다.
+- `CharacterController`는 프리팹에서 꺼 둔다. 켜 두면 참가한 사람이 시작 위치가 아닌 곳에 나올 수 있다.
 - 남의 캐릭터는 `CharacterController`를 끈다. 그래서 플레이어끼리 서로 통과한다.
 - 피격 판정용 콜라이더는 따로 붙여야 한다.
 - 새 키는 `PlayerInputHandler`에 추가한다.
@@ -25,4 +35,4 @@
 - 메인 카메라에 `TopDownCamera`를 붙인다. 없으면 캐릭터가 생길 때 오류가 난다.
 
 ## 아직 없는 것
-담 넘기, 둔화, 시작 위치, 캐릭터 모델
+담 넘기, 둔화, 시작 위치, 캐릭터 고르기(지금은 모두 블레이즈), 달리기 애니메이션 연결
