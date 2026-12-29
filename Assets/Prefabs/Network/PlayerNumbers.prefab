@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 6639062311989471018}
   - component: {fileID: 4571685250702209354}
   - component: {fileID: 5290440924153658445}
+  - component: {fileID: 7009876913145788337}
   m_Layer: 0
   m_Name: PlayerNumbers
   m_TagString: Untagged
@@ -73,3 +74,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerNumbers
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &7009876913145788337
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7516932849699761171}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b16e113f4a01d9e4686378a3e3d23732, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RoomSlots
+  ShowTopMostFoldoutHeaderGroup: 1
+  _paintColors: {fileID: 11400000, guid: 23c41150e61a64a4780b63fa6400e657, type: 2}
