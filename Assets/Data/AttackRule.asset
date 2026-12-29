@@ -15,4 +15,5 @@ MonoBehaviour:
   _bulletRadius: 0.2
   _maxPositionError: 2
   _fireHeight: 1
+  _peakHeight: 1.5
   _fireTimeTolerance: 0.1
