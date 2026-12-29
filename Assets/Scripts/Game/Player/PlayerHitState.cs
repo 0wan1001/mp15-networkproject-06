@@ -32,6 +32,19 @@ public class PlayerHitState : NetworkBehaviour
             StartPhase(HitPhase.Invincible, _hitRule.InvincibleDuration);
     }
 
+    /// <summary>화면에 보여 줄 칸 수. 기절 중에는 남은 시간만큼 줄어들어, 깨어날 때 0이 된다.</summary>
+    public int ShownGauge
+    {
+        get
+        {
+            if (!IsStunned) return _gauge.Value;
+
+            float remaining = (float)(_phaseEndTime.Value - NetworkManager.ServerTime.Time);
+            int count = Mathf.CeilToInt(remaining / _hitRule.StunDuration * _hitRule.MaxGauge);
+            return Mathf.Clamp(count, 0, _hitRule.MaxGauge);
+        }
+    }
+
     private void Update()
     {
         if (!IsServer || _phase.Value == HitPhase.Normal) return;
