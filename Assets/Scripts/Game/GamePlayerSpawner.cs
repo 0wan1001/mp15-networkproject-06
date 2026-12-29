@@ -12,8 +12,8 @@ public class GamePlayerSpawner : MonoBehaviour
     [Tooltip("플레이어 캐릭터 프리팹")]
     [SerializeField] private NetworkObject _playerPrefab;
 
-    [Tooltip("시작 위치 4곳. 순서가 플레이어 번호 1~4와 같다")]
-    [SerializeField] private Transform[] _spawnPoints;
+    [Tooltip("고른 맵을 띄우는 곳. 시작 위치를 여기서 받는다")]
+    [SerializeField] private MapLoader _mapLoader;
 
     private NetworkSceneManager _sceneManager;
 
@@ -43,7 +43,7 @@ public class GamePlayerSpawner : MonoBehaviour
             int number = PlayerNumbers.Instance.GetNumber(clientId);
             if (number == PlayerNumbers.None) continue;
 
-            Transform point = _spawnPoints[number - 1];
+            Transform point = _mapLoader.Current.GetSpawnPoint(number);
             NetworkObject player = Instantiate(_playerPrefab, point.position, point.rotation);
             player.SpawnAsPlayerObject(clientId, destroyWithScene: true);
         }
