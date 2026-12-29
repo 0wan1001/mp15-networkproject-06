@@ -41,6 +41,12 @@ public class PlayerAttack : NetworkBehaviour
     /// <summary>장전 중이면 true</summary>
     public bool IsReloading => _isReloading.Value;
 
+    /// <summary>장전에 걸리는 시간 (초)</summary>
+    public float ReloadDuration => _characterData.ReloadDuration;
+
+    /// <summary>기본 공격 사거리 (m)</summary>
+    public float AttackRange => _characterData.AttackRange;
+
     private void Awake()
     {
         _inputHandler = GetComponent<PlayerInputHandler>();
