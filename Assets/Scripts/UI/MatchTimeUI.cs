@@ -9,7 +9,7 @@ public class MatchTimeUI : MonoBehaviour
     [Tooltip("단계와 남은 시간")]
     [SerializeField] private MatchTimer _timer;
 
-    [Tooltip("시간 판. 플레이나 연장 중에만 켠다")]
+    [Tooltip("시간 판. 카운트다운부터 끝날 때까지 켠다")]
     [SerializeField] private RectTransform _panel;
 
     [Tooltip("시간 판 그림")]
@@ -54,12 +54,16 @@ public class MatchTimeUI : MonoBehaviour
         // 접속이 끝나면 서버 시각을 믿을 수 없어서 숨긴다.
         bool isPlaying = _timer.IsSpawned && _timer.IsPlaying;
         bool isOvertime = isPlaying && _timer.Phase == GamePhase.Overtime;
-        _panel.gameObject.SetActive(isPlaying);
+        bool isCountdown = _timer.IsSpawned && RoomService.IsInRoom && _timer.CountdownTime > 0f;
+        _panel.gameObject.SetActive(isPlaying || isCountdown);
         _overtimeLabel.SetActive(isOvertime);
-        if (!isPlaying) return;
+        if (!isPlaying && !isCountdown) return;
 
         // 0:01이 1초 동안 보인 뒤 0:00이 되게 올림한다.
-        int seconds = Mathf.CeilToInt(_timer.RemainingTime);
+        // 카운트다운 중에는 아직 줄지 않은 전체 시간을 보여 준다.
+        int seconds = Mathf.CeilToInt(isPlaying
+            ? _timer.RemainingTime
+            : _timer.GetPlayDuration(RoomService.Settings.Mode == RoomMode.Team));
         bool isShaking = seconds > 0 && seconds <= _shakeTime;
         Vector2 position = isOvertime ? _panelPosition + Vector2.down * _overtimeDrop : _panelPosition;
         _panel.anchoredPosition = isShaking ? position + Random.insideUnitCircle * _shakeSize : position;

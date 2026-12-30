@@ -249,6 +249,36 @@ public static class RoomService
     /// <summary>방을 "대기 중"으로 바꾸고 입장을 다시 연다. 방장이 대기실로 돌아온 뒤에 부른다. 실패하면 false다.</summary>
     public static Task<bool> OpenEntryAsync() => SetInGameAsync(false);
 
+    /// <summary>
+    /// 제목, 맵, 모드, 아이템 여부를 바꿔 저장한다. 방장만 부른다. 실패하면 원래 값으로 되돌리고 false다.
+    /// 준비 해제와 팀 나누기는 하지 않으므로 화면에서는 RoomSlots.ChangeSettingsAsync를 부른다.
+    /// </summary>
+    public static async Task<bool> SaveSettingsAsync(RoomSettings settings)
+    {
+        if (IsBusy || !IsInRoom) return false;
+
+        IsBusy = true;
+        IHostSession session = _session.AsHost();
+        RoomSettings oldSettings = Settings;
+        try
+        {
+            SetSettings(session, settings);
+            await session.SavePropertiesAsync();
+            return true;
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"방 설정 변경 실패: {exception}");
+            // 서버에 저장되지 않았으므로 내 PC의 값도 되돌린다.
+            SetSettings(session, oldSettings);
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     /// <summary>실패 이유를 화면에 보여 줄 문구로 바꾼다.</summary>
     public static string GetMessage(RoomResult result) => result switch
     {
@@ -338,6 +368,14 @@ public static class RoomService
     {
         session.IsLocked = isInGame;
         session.SetProperty(InGameKey, MakeFlag(isInGame));
+    }
+
+    private static void SetSettings(IHostSession session, RoomSettings settings)
+    {
+        session.Name = MakeTitle(settings.Title);
+        session.SetProperty(MapKey, new SessionProperty(settings.MapNumber.ToString()));
+        session.SetProperty(ModeKey, new SessionProperty(((int)settings.Mode).ToString()));
+        session.SetProperty(ItemsKey, MakeFlag(settings.HasItems));
     }
 
     private static RoomResult ToResult(Exception exception)
