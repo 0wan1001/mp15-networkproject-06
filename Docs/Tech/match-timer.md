@@ -9,10 +9,12 @@
 |---|---|
 | `Assets/Scripts/Game/Match/MatchTimer` | 단계와 끝나는 시각. 호스트만 바꾼다 |
 | `Assets/Scripts/Game/Match/MatchFlow` | 게임 씬에서 시간을 시작하고, 0초에 결과나 연장으로 잇는다. 호스트만 일한다 |
+| `Assets/Scripts/Game/Match/MatchReturn` | 결과창에서 확인한 사람을 세고 모두 대기실로 옮긴다. 옮기는 것은 호스트만 한다 |
+| `Assets/Scripts/UI/ResultConfirmUI` | [확인]을 누르면 호스트에게 알리고 "대기 중 1/4"를 보여 준다 |
 | `Assets/Scripts/UI/MatchTimeUI` | 게임 화면 위쪽의 시간. 30초부터 빨간색, 10초부터 흔들림 (인스펙터에서 바꿈) |
 | `Assets/Scripts/Game/Match/GamePhase` | 단계 이름 |
 | `Assets/Scripts/Game/Match/MatchTimeData` | 시간을 담는 데이터 |
-| `Assets/Data/MatchTime.asset` | 실제 수치 (개인전 180초, 팀전 300초, 연장 60초) |
+| `Assets/Data/MatchTime.asset` | 실제 수치 (개인전 180초, 팀전 300초, 연장 60초, 결과창 15초) |
 | `Assets/Scripts/Test/MatchTimerTestPanel` | 테스트 씬의 임시 버튼 |
 
 ## 흐름
@@ -21,6 +23,8 @@
 | `Countdown` | 모두 게임 씬에 들어옴 → 호스트의 `MatchFlow`가 `StartPlay` | `Playing` |
 | `Playing` | 0초 → `OnTimeUp` → 호스트가 `StartOvertime` (1등 동점) | `Overtime` |
 | `Playing`, `Overtime` | 0초 → `OnTimeUp` → 호스트가 `Finish` | `Finished` |
+
+결과가 나온 뒤에는 접속한 사람이 모두 [확인]을 누르거나 15초가 지나면 함께 대기실로 간다. 방, 팀, 캐릭터, 색은 그대로이고 준비만 풀린다. 입장도 다시 열린다.
 
 끝나는 시각만 단계마다 한 번 보낸다. 남은 시간은 각 PC가 서버 시각과의 차이로 계산한다.
 
