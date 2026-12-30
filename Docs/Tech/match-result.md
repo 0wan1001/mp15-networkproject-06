@@ -32,8 +32,8 @@ if (_matchResult.TryFinish(players, paintableCellCount))
 else
     // 1등 동점. 단계를 "연장"으로 바꾸고, 1분 뒤 0초가 되면 TryFinish를 다시 부른다.
 
-// 결과창에서 [확인]을 눌렀을 때
-_resultUI.OnConfirmClicked += 대기실로_돌아가기;
+// 결과창에서 [확인]을 눌렀을 때. ResultConfirmUI가 구독해서 대기실로 돌아간다 (match-timer.md)
+_resultUI.OnConfirmClicked += Confirm;
 ```
 
 | 이어서 할 사람 | 할 일 |
