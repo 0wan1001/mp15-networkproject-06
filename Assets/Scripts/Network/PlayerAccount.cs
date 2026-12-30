@@ -1,21 +1,95 @@
+using System;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Firebase;
+using Firebase.Auth;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using UnityEngine;
+using UnityEngine.Networking;
+using Random = UnityEngine.Random;
+
+/// <summary>로그인과 회원가입의 결과. 화면에 보여 줄 문구는 PlayerAccount.GetMessage로 얻는다.</summary>
+public enum AccountResult
+{
+    Success,
+    EmptyField,
+    InvalidEmail,
+    InvalidPassword,
+    PasswordMismatch,
+    InvalidNickname,
+    WrongCredentials,
+    EmailInUse,
+    TooManyAttempts,
+    ConnectionFailed,
+}
 
 /// <summary>
-/// 로그인과 내 닉네임. 지금은 익명 로그인과 임시 닉네임을 쓴다.
-/// 진짜 로그인이 생기면 이 파일만 고친다. RoomService가 방에 들어가기 전에 부른다.
+/// 로그인, 회원가입, 내 닉네임. 계정은 Firebase에 있고 닉네임도 그 계정에 저장한다.
+/// 방 접속에는 Unity 로그인이 따로 필요해서 익명으로 한다. RoomService가 방에 들어가기 전에 부른다.
 /// </summary>
 public static class PlayerAccount
 {
-    private const int NicknameNumberMin = 10; // 닉네임 뒤 숫자 (두 자리)
+    /// <summary>닉네임 최대 글자 수.</summary>
+    public const int MaxNicknameLength = 8;
+
+    private const int MinNicknameLength = 2;
+    private const int NicknameNumberMin = 10; // 임시 닉네임 뒤 숫자 (두 자리)
     private const int NicknameNumberMax = 99;
+    private const int RequestTimeout = 15000; // 서버의 답을 기다리는 시간 (밀리초)
+    private const int ReachTimeout = 5; // 인터넷이 되는지 확인하는 시간 (초)
+    private const string ServerUrl = "https://identitytoolkit.googleapis.com/"; // Firebase 로그인 서버
+
+    // 8~30자, 영문 대문자·소문자·숫자·기호를 각각 1개 이상. Firebase 콘솔의 비밀번호 정책과 같아야 한다.
+    private const string PasswordPattern = @"^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!-/:-@\[-`{-~]).{8,30}$";
 
     /// <summary>내 닉네임. 로그인하기 전에는 null이다.</summary>
     public static string Nickname { get; private set; }
 
-    /// <summary>로그인한다. 이미 했으면 바로 끝난다. 실패하면 예외가 난다.</summary>
+    /// <summary>이메일로 로그인하고 닉네임을 불러온다. LoginPopup이 부른다.</summary>
+    public static Task<AccountResult> LogInAsync(string email, string password)
+    {
+        if (string.IsNullOrWhiteSpace(email) || password.Length == 0) return Task.FromResult(AccountResult.EmptyField);
+
+        return RunAsync(async auth =>
+        {
+            AuthResult result = await auth.SignInWithEmailAndPasswordAsync(email.Trim(), password);
+            Nickname = result.User.DisplayName;
+            // 가입할 때 닉네임 저장만 실패한 계정이다. 임시 닉네임이라도 채워 둔다.
+            if (string.IsNullOrEmpty(Nickname)) await SaveNicknameAsync(result.User, CreateTemporaryNickname());
+        }, AccountResult.WrongCredentials);
+    }
+
+    /// <summary>계정을 만들고 닉네임을 저장한다. 성공하면 로그인된 상태가 된다. SignUpPopup이 부른다.</summary>
+    public static Task<AccountResult> SignUpAsync(string email, string password, string passwordConfirm, string nickname)
+    {
+        AccountResult inputResult = CheckSignUpInput(email, password, passwordConfirm, nickname);
+        if (inputResult != AccountResult.Success) return Task.FromResult(inputResult);
+
+        return RunAsync(async auth =>
+        {
+            AuthResult result = await auth.CreateUserWithEmailAndPasswordAsync(email.Trim(), password);
+            await SaveNicknameAsync(result.User, nickname);
+        });
+    }
+
+    /// <summary>실패 이유를 화면에 보여 줄 문구로 바꾼다.</summary>
+    public static string GetMessage(AccountResult result) => result switch
+    {
+        AccountResult.EmptyField => "이메일과 비밀번호를 입력하세요",
+        AccountResult.InvalidEmail => "이메일 형식이 맞지 않습니다",
+        AccountResult.InvalidPassword => "비밀번호는 8~30자,\n영문 대문자·소문자·숫자·기호를\n각각 1개 이상 넣어 주세요",
+        AccountResult.PasswordMismatch => "비밀번호가 서로 다릅니다",
+        AccountResult.InvalidNickname => "닉네임은 2~8자, 띄어쓰기 없이 입력하세요",
+        AccountResult.WrongCredentials => "이메일 또는 비밀번호가 틀렸습니다",
+        AccountResult.EmailInUse => "이미 가입된 이메일입니다",
+        AccountResult.TooManyAttempts => "잠시 후 다시 시도하세요",
+        AccountResult.ConnectionFailed => "서버에 연결하지 못했습니다",
+        _ => string.Empty,
+    };
+
+    /// <summary>방 접속용 Unity 익명 로그인. 이미 했으면 바로 끝난다. 실패하면 예외가 난다.</summary>
     public static async Task SignInAsync()
     {
         if (UnityServices.State != ServicesInitializationState.Initialized)
@@ -26,8 +100,98 @@ public static class PlayerAccount
         {
             await AuthenticationService.Instance.SignInAnonymouslyAsync();
         }
-        Nickname ??= $"플레이어{Random.Range(NicknameNumberMin, NicknameNumberMax + 1)}";
+        // 테스트용 버튼으로 로그인을 건너뛰면 닉네임이 없다.
+        Nickname ??= CreateTemporaryNickname();
     }
+
+    private static AccountResult CheckSignUpInput(string email, string password, string passwordConfirm, string nickname)
+    {
+        if (string.IsNullOrWhiteSpace(email) || password.Length == 0) return AccountResult.EmptyField;
+        if (!Regex.IsMatch(password, PasswordPattern)) return AccountResult.InvalidPassword;
+        if (password != passwordConfirm) return AccountResult.PasswordMismatch;
+
+        bool isNicknameValid = nickname.Length is >= MinNicknameLength and <= MaxNicknameLength
+            && !nickname.Any(char.IsWhiteSpace);
+        return isNicknameValid ? AccountResult.Success : AccountResult.InvalidNickname;
+    }
+
+    // failureResult: Firebase가 이유를 알려 주지 않고 실패했을 때(AuthError.Failure)의 결과
+    private static async Task<AccountResult> RunAsync(
+        Func<FirebaseAuth, Task> request, AccountResult failureResult = AccountResult.ConnectionFailed)
+    {
+        try
+        {
+            // Firebase가 답을 주지 않을 때도 화면이 계속 기다리지 않게 한다.
+            Task requestTask = SendAsync(request);
+            if (await Task.WhenAny(requestTask, Task.Delay(RequestTimeout)) != requestTask)
+            {
+                throw new TimeoutException("Firebase가 시간 안에 답하지 않음");
+            }
+
+            await requestTask;
+            return AccountResult.Success;
+        }
+        catch (Exception exception)
+        {
+            AccountResult result = ToResult(exception, failureResult);
+            if (result == AccountResult.ConnectionFailed) Debug.LogWarning($"계정 서버 연결 실패: {exception}");
+            return result;
+        }
+    }
+
+    private static async Task SendAsync(Func<FirebaseAuth, Task> request)
+    {
+        // PC용 Firebase는 연결에 한 번 실패하면 인터넷이 돌아와도 답을 주지 않는다. 먼저 확인하고 부른다.
+        if (!await CanReachServerAsync()) throw new InvalidOperationException("Firebase 서버에 닿지 않음");
+
+        DependencyStatus status = await FirebaseApp.CheckAndFixDependenciesAsync();
+        if (status != DependencyStatus.Available) throw new InvalidOperationException($"Firebase 준비 실패: {status}");
+
+        await request(FirebaseAuth.DefaultInstance);
+    }
+
+    private static async Task<bool> CanReachServerAsync()
+    {
+        using UnityWebRequest request = UnityWebRequest.Head(ServerUrl);
+        request.timeout = ReachTimeout;
+        await request.SendWebRequest();
+        // 서버가 오류 번호로 답해도 인터넷은 되는 것이다.
+        return request.result != UnityWebRequest.Result.ConnectionError;
+    }
+
+    private static AccountResult ToResult(Exception exception, AccountResult failureResult)
+    {
+        if (exception is not FirebaseException firebaseException) return AccountResult.ConnectionFailed;
+
+        return (AuthError)firebaseException.ErrorCode switch
+        {
+            // 없는 이메일인지 틀린 비밀번호인지 나누어 알려 주지 않는다.
+            AuthError.WrongPassword or AuthError.UserNotFound or AuthError.InvalidCredential => AccountResult.WrongCredentials,
+            // PC용 Firebase는 틀린 비밀번호와 없는 이메일을 이 값으로 준다 (14.3.0에서 확인).
+            AuthError.Failure => failureResult,
+            AuthError.EmailAlreadyInUse => AccountResult.EmailInUse,
+            AuthError.InvalidEmail => AccountResult.InvalidEmail,
+            AuthError.WeakPassword => AccountResult.InvalidPassword,
+            AuthError.TooManyRequests => AccountResult.TooManyAttempts,
+            _ => AccountResult.ConnectionFailed,
+        };
+    }
+
+    // 계정은 이미 만들어졌으므로 저장에 실패해도 로그인은 계속한다. 다음 로그인 때 다시 채운다.
+    private static async Task SaveNicknameAsync(FirebaseUser user, string nickname)
+    {
+        Nickname = nickname;
+        try
+        {
+            await user.UpdateUserProfileAsync(new UserProfile { DisplayName = nickname });
+        }
+        catch (FirebaseException exception)
+        {
+            Debug.LogWarning($"닉네임 저장 실패: {exception}");
+        }
+    }
+
+    private static string CreateTemporaryNickname() => $"플레이어{Random.Range(NicknameNumberMin, NicknameNumberMax + 1)}";
 
     private static InitializationOptions CreateOptions()
     {
