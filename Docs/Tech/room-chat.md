@@ -8,7 +8,8 @@
 | 파일 (`Assets/Scripts/`) | 하는 일 |
 |---|---|
 | `Network/RoomChat` | 채팅을 받아 확인하고 모두에게 전달한다. 최근 50줄을 갖고 있다. `PlayerNumbers` 프리팹에 붙는다 |
-| `UI/RoomChatUI` | `Room` 씬의 채팅창(`UI_Room_Chat`). 입력, 줄 표시, 스크롤 |
+| `UI/RoomChatUI` | `Room` 씬의 채팅창(`UI_Room_Chat`). `RoomChat`과 채팅창을 잇는다 |
+| `UI/ChatBoxUI` | 입력, 줄 표시, 스크롤. [로비 채팅](lobby-chat.md)과 같이 쓴다 |
 
 ## 흐름
 - **보내기:** Enter → `TrySend` → 호스트가 글자 수, 간격, 칸이 있는 사람인지 확인 → 번호와 내용을 모두에게 전달 → 받은 쪽이 슬롯에서 닉네임을 찾아 `[닉네임]: 내용`으로 표시

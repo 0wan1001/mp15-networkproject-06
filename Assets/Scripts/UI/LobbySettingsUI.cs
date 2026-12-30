@@ -23,6 +23,13 @@ public class LobbySettingsUI : MonoBehaviour
         if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame) return;
         // 설정창이 열린 뒤에 안내 팝업이 위에 뜰 수도 있다.
         if (IsOtherPopupOpen()) return;
+        // 채팅을 쓰다가 누른 ESC는 입력만 끝낸다.
+        GameObject selected = EventSystem.current.currentSelectedGameObject;
+        if (selected != null && selected.TryGetComponent(out InputField _))
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+            return;
+        }
 
         if (_settingsPopup.IsOpen) _settingsPopup.GoBack();
         else if (!RoomService.IsBusy) Open();

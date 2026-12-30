@@ -16,7 +16,7 @@ public readonly struct ChatLine
     /// <summary>화면에 보일 글. 채팅이면 앞에 [닉네임]이 붙어 있다.</summary>
     public string Text { get; }
 
-    /// <summary>입장, 퇴장 알림이면 true</summary>
+    /// <summary>입장, 퇴장 같은 알림이면 true</summary>
     public bool IsNotice { get; }
 
     /// <summary>내가 보낸 채팅이면 true</summary>
@@ -36,7 +36,9 @@ public class RoomChat : NetworkBehaviour
     /// <summary>남겨 두는 줄 수 (줄)</summary>
     public const int MaxLines = 50;
 
-    private const float SendInterval = 1f; // 초. 도배 방지
+    /// <summary>한 번 보내고 다시 보낼 수 있을 때까지의 시간 (초). 도배 방지</summary>
+    public const float SendInterval = 1f;
+
     private const float IntervalTolerance = 0.2f; // 초. 네트워크 지연으로 간격이 줄어 도착해도 받아 준다
 
     private readonly List<ChatLine> _lines = new();
@@ -148,7 +150,8 @@ public class RoomChat : NetworkBehaviour
         OnLineAdded?.Invoke(line);
     }
 
-    private static string Clean(string text)
+    /// <summary>줄바꿈을 없애고 최대 글자 수로 자른다. 로비 채팅도 쓴다.</summary>
+    public static string Clean(string text)
     {
         // 조작된 참가자가 null을 보낼 수 있다.
         if (text == null) return string.Empty;
