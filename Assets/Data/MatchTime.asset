@@ -15,3 +15,4 @@ MonoBehaviour:
   _soloDuration: 180
   _teamDuration: 300
   _overtimeDuration: 60
+  _resultDuration: 15
