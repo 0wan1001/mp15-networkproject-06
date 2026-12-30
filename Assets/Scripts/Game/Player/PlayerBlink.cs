@@ -22,7 +22,6 @@ public class PlayerBlink : MonoBehaviour
     private void Awake()
     {
         _hitState = GetComponent<PlayerHitState>();
-        _renderers = _model.GetComponentsInChildren<Renderer>();
     }
 
     private void Update()
@@ -43,6 +42,8 @@ public class PlayerBlink : MonoBehaviour
     {
         if (_isVisible == isVisible) return;
         _isVisible = isVisible;
+        // 모델은 네트워크에 생길 때 끼워지므로, 처음 깜빡일 때 찾는다.
+        if (_renderers == null) _renderers = _model.GetComponentsInChildren<Renderer>();
         foreach (Renderer part in _renderers) part.enabled = isVisible;
     }
 }

@@ -7,7 +7,7 @@
 ## 구성
 | 파일 (`Assets/Scripts/Game/Player/`) | 하는 일 |
 |---|---|
-| `CharacterData` | 캐릭터 수치. 여기서는 이동 속도만 씀 |
+| `CharacterData` | 캐릭터 수치. 여기서는 이동 속도만 씀. [고른 캐릭터](player-character.md)의 것을 읽음 |
 | `PlayerInputHandler` | 내 키보드·마우스 입력 받기. 다른 스크립트는 읽기만 함 |
 | `PlayerMovement` | 이동, 마우스 쪽 보기 |
 | `TopDownCamera` | 내 캐릭터 따라가기 |
@@ -31,8 +31,8 @@
 - 새 키는 `PlayerInputHandler`에 추가한다.
 
 ## 쓰는 방법
-- `NetworkManager`의 Player Prefab에 `Assets/Prefabs/Player/Player.prefab`을 넣는다.
+- `NetworkManager`의 Player Prefab은 비워 둔다. 넣으면 게임 씬이 아닌 곳에서도 캐릭터가 생겨 오류가 난다. 캐릭터는 `Game` 씬의 `GamePlayerSpawner`가 만든다.
 - 메인 카메라에 `TopDownCamera`를 붙인다. 없으면 캐릭터가 생길 때 오류가 난다.
 
 ## 아직 없는 것
-담 넘기, 둔화, 시작 위치, 캐릭터 고르기(지금은 모두 블레이즈), 달리기 애니메이션 연결
+담 넘기, 둔화, 달리기 애니메이션 연결
