@@ -10250,6 +10250,10 @@ MonoBehaviour:
   _settingsPopup: {fileID: 2135570093}
   _leavePopup: {fileID: 115836639}
   _crosshair: {fileID: 1211539454}
+  _blockedActions:
+  - {fileID: -1680190386980627800, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  - {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  - {fileID: -4521418062205173741, guid: 052faaac586de48259a63d0c4782560b, type: 3}
 --- !u!114 &2105658604
 MonoBehaviour:
   m_ObjectHideFlags: 0
