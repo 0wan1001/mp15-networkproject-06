@@ -4,6 +4,8 @@ using UnityEngine.UI;
 /// <summary>로그인 팝업. 성공하면 로비로 가고, 실패하면 안내 팝업으로 이유를 보여 준다. TitleUI가 연다.</summary>
 public class LoginPopup : MonoBehaviour
 {
+    private const string EmailKey = "LoginEmail"; // PlayerPrefs. 저장한 이메일. 이 PC에만 남는다
+
     [Tooltip("팝업 전체. 처리 중에 버튼을 한꺼번에 잠근다")]
     [SerializeField] private CanvasGroup _group;
 
@@ -12,6 +14,9 @@ public class LoginPopup : MonoBehaviour
 
     [Tooltip("비밀번호 입력칸")]
     [SerializeField] private InputField _passwordInput;
+
+    [Tooltip("이메일 저장 체크 칸")]
+    [SerializeField] private Toggle _saveEmailToggle;
 
     [Tooltip("로그인 버튼")]
     [SerializeField] private Button _loginButton;
@@ -40,14 +45,17 @@ public class LoginPopup : MonoBehaviour
         _closeButton.onClick.AddListener(() => gameObject.SetActive(false));
     }
 
-    /// <summary>입력칸을 비우고 팝업을 연다.</summary>
+    /// <summary>입력칸을 비우고 팝업을 연다. 저장한 이메일이 있으면 채워 둔다.</summary>
     public void Open()
     {
-        _emailInput.text = string.Empty;
+        string savedEmail = PlayerPrefs.GetString(EmailKey);
+        bool hasSavedEmail = savedEmail.Length > 0;
+        _emailInput.text = savedEmail;
+        _saveEmailToggle.isOn = hasSavedEmail;
         _passwordInput.text = string.Empty;
         _statusText.text = string.Empty;
         gameObject.SetActive(true);
-        _emailInput.Select();
+        (hasSavedEmail ? _passwordInput : _emailInput).Select();
     }
 
     // Firebase 예외는 PlayerAccount가 결과 값으로 바꿔 주므로 여기서 다시 잡지 않는다.
@@ -63,11 +71,20 @@ public class LoginPopup : MonoBehaviour
 
         if (result == AccountResult.Success)
         {
+            SaveEmail();
             SceneFlow.LoadLocal(SceneFlow.Lobby);
             return;
         }
         _statusText.text = string.Empty;
         _group.interactable = true;
         _noticePopup.Open("로그인 실패", PlayerAccount.GetMessage(result));
+    }
+
+    // 체크를 껐으면 전에 저장한 이메일도 지운다.
+    private void SaveEmail()
+    {
+        if (_saveEmailToggle.isOn) PlayerPrefs.SetString(EmailKey, _emailInput.text.Trim());
+        else PlayerPrefs.DeleteKey(EmailKey);
+        PlayerPrefs.Save();
     }
 }
