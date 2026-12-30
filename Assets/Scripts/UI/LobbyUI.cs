@@ -44,5 +44,15 @@ public class LobbyUI : MonoBehaviour
                 _noticePopup.Open("연결 끊김 안내", "방과의 연결이 끊겨 로비로 돌아왔어요.");
                 break;
         }
+        SettleMatch();
+    }
+
+    // 지난 게임에서 중간에 나갔으면 패배로 저장하고 알린다.
+    private async void SettleMatch()
+    {
+        bool isLost = await PlayerRecord.SettleMatchAsync();
+        // 저장하는 동안 방에 들어갔을 수 있다.
+        if (this == null || !isLost) return;
+        _noticePopup.Open("연결 끊김 안내", "지난 게임이 끝나기 전에 나가졌어요.\n이 게임은 패배로 처리됐어요.");
     }
 }

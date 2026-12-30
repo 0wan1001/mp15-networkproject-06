@@ -12,13 +12,16 @@ public static class MatchJudge
         return IsTopTied(cellCounts);
     }
 
+    /// <summary>한 사람이나 한 팀만 남았으면 true.</summary>
+    public static bool IsOneSideLeft(IReadOnlyList<MatchPlayer> players, bool isTeam) => SumCells(players, isTeam).Count <= 1;
+
     /// <summary>결과창에 보여 줄 줄을 등수 순서로 만든다.</summary>
     public static ResultRow[] Judge(IReadOnlyList<MatchPlayer> players, int paintableCellCount, bool isTeam)
     {
         Dictionary<int, int> cellCounts = SumCells(players, isTeam);
         bool isTopTied = IsTopTied(cellCounts);
 
-        return players.Select(player =>
+        return players.Where(player => !player.HasLeft).Select(player =>
         {
             int side = GetSide(player, isTeam);
             int rank = 1 + cellCounts.Values.Count(count => count > cellCounts[side]);
