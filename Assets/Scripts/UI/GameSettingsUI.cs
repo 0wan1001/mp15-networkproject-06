@@ -12,7 +12,7 @@ public class GameSettingsUI : MonoBehaviour
     [Tooltip("게임 단계. 플레이와 연장 중에만 창을 열 수 있다")]
     [SerializeField] private MatchTimer _timer;
 
-    [Tooltip("오른쪽 위 ESC 버튼")]
+    [Tooltip("오른쪽 위 톱니바퀴 버튼")]
     [SerializeField] private Button _openButton;
 
     [Tooltip("환경 설정 팝업")]
