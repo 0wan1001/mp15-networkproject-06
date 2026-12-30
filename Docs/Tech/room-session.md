@@ -24,13 +24,14 @@
 - **입장:** Unity 익명 로그인 → 코드나 방 리스트에서 고른 방으로 세션 입장 → 세션이 접속 → 호스트를 따라 대기실로
 - **방 리스트:** 방 참가 팝업을 열 때 한 번, 그다음은 [새로 고침]을 누를 때만 조회한다. 고른 방이 사라졌으면 안내하고 다시 조회한다
 - **방 설정 변경:** 방장이 [저장] → `RoomSlots.ChangeSettingsAsync` → `RoomService.SaveSettingsAsync`가 세션 정보에 저장 → 모두 `OnRoomChanged`로 새 값을 읽음. 준비 해제와 팀 나누기는 [슬롯 문서](room-slots.md)
-- **나가기:** 방장은 세션 삭제, 참가자는 세션 떠나기 → 세션이 접속을 끊음 → 로비로
+- **나가기:** 게임 중이면 먼저 패배를 저장한다 ([전적 저장](player-record.md)). 방장은 세션 삭제, 참가자는 세션 떠나기 → 세션이 접속을 끊음 → 로비로
 - **끊김:** 방장이 나감, 강제 종료, 인터넷 끊김 → 각자 끊긴 것을 확인하고 방을 정리 → 로비로 → 안내 팝업. 방장이 직접 나갔으면 "방 종료 안내", 나머지는 "연결 끊김 안내"가 뜬다. 직접 나간 사람에게는 안내가 뜨지 않는다
 
 ## 쓰는 방법
 ```csharp
 // 버튼
-await RoomService.LeaveAsync();                  // 나가기. 로비 이동까지 한다. 방장이면 방이 없어진다
+await RoomService.LeaveAsync();                  // 대기실에서 나가기. 로비 이동까지 한다. 방장이면 방이 없어진다
+await RoomService.LeaveMatchAsync();             // 게임 중에 나가기. 패배를 저장한 뒤 LeaveAsync를 한다
 if (await RoomService.CloseEntryAsync())         // 게임 시작 (방장만). "게임 중"으로 바꾸고 입장을 막는다
     SceneFlow.LoadForEveryone(SceneFlow.Game);
 SceneFlow.LoadForEveryone(SceneFlow.Room);       // 대기실 복귀 (방장만)
@@ -82,5 +83,4 @@ Multiplayer Services 2.6.0에서 실제로 받은 값이다. 꽉 참과 게임 �
 ## 아직 없는 것
 - 슬롯과 준비, 금지어
 - 인터넷이 끊긴 채 방장이 나가면 방이 서버에 남고, 그 코드로 들어가면 "서버에 연결하지 못했습니다"가 나온다
-- 게임 중에 끊긴 사람의 패배 처리와 "이 게임은 패배로 처리됐어요" 안내. 전적 저장을 만들 때 넣는다
 - 빌드한 게임을 한 PC에서 두 개 켜면 방 접속용 Unity 계정이 같아진다. 이 계정은 Play Mode 가상 플레이어끼리만 나뉜다

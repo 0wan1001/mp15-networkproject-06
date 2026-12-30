@@ -82,7 +82,7 @@ public class ResultUI : MonoBehaviour
         }
 
         _saveText.text = "저장 중";
-        bool isSaved = await PlayerRecord.SaveMatchAsync(Guid.NewGuid().ToString(), mine.Outcome, mine.Score);
+        bool isSaved = await PlayerRecord.SaveMatchAsync(mine.Outcome, mine.Score);
         // 저장하는 동안 대기실로 돌아갔을 수 있다. 저장은 끝까지 된다.
         if (this == null) return;
         _saveText.text = isSaved ? "저장 완료" : "전적을 저장하지 못했어요";

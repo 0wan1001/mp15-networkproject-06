@@ -29,6 +29,9 @@ public struct MatchPlayer
 
     /// <summary>새로 내 것으로 만든 칸의 누적 수 (칸)</summary>
     public int Score;
+
+    /// <summary>중간에 나간 팀원이면 true. 팀 합계에만 더하고 결과창 줄은 만들지 않는다.</summary>
+    public bool HasLeft;
 }
 
 /// <summary>결과창 한 줄. 호스트가 계산해서 보내고, 각 PC는 다시 계산하지 않고 그대로 보여 준다.</summary>

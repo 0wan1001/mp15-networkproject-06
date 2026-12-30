@@ -184,7 +184,19 @@ public static class RoomService
         }
     }
 
-    /// <summary>방에서 나가 로비로 간다. 방장이면 방을 없앤다.</summary>
+    /// <summary>게임 화면의 나가기가 부른다. 게임 중이면 패배로 저장한 뒤 나간다. 인터넷이 느리면 15초까지 걸린다.</summary>
+    public static async Task LeaveMatchAsync()
+    {
+        if (IsBusy || !IsInRoom) return;
+
+        // 저장하는 동안 다시 눌러도 한 번만 나간다.
+        IsBusy = true;
+        await PlayerRecord.LoseMatchAsync();
+        IsBusy = false;
+        await LeaveAsync();
+    }
+
+    /// <summary>방에서 나가 로비로 간다. 방장이면 방을 없앤다. 게임 화면에서는 LeaveMatchAsync를 부른다.</summary>
     public static async Task LeaveAsync()
     {
         if (IsBusy || !IsInRoom) return;
@@ -218,6 +230,8 @@ public static class RoomService
         if (Application.exitCancellationToken.IsCancellationRequested || !IsInRoom) return;
 
         _lostReason = HasHostLeft() ? RoomLostReason.HostLeft : RoomLostReason.Disconnected;
+        // 방장 때문에 끝난 판은 참가자에게 기록하지 않는다. 방장이 끊긴 판은 표시를 남겨 패배가 되게 한다.
+        if (!_session.IsHost) PlayerRecord.CancelMatch();
         await LeaveAsync();
     }
 

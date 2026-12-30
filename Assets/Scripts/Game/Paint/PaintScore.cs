@@ -68,13 +68,29 @@ public class PaintScore : MonoBehaviour
     /// <summary>플레이어 번호(1~4)가 칠한 비율 (0~1)</summary>
     public float GetRatio(int playerNumber) => PaintableCellCount > 0 ? (float)_scores[playerNumber] / PaintableCellCount : 0f;
 
-    /// <summary>방에 남은 사람들의 기록. 시간이 끝났을 때 호스트가 PaintableCellCount와 함께 MatchResult.TryFinish에 넘긴다.</summary>
+    /// <summary>
+    /// 방에 남은 사람들의 기록. 게임이 끝날 때 호스트가 PaintableCellCount와 함께 MatchResult.TryFinish에 넘긴다.
+    /// 나간 사람은 팀원이 남아 있을 때만 넣는다. 칠한 칸이 팀 합계에 남아야 하기 때문이다.
+    /// </summary>
     public List<MatchPlayer> GetMatchPlayers()
     {
         var players = new List<MatchPlayer>();
         for (int number = 1; number <= PlayerNumbers.MaxPlayers; number++)
         {
-            if (!RoomSlots.Instance.TryGetSlot(number, out RoomSlot slot)) continue;
+            if (!RoomSlots.Instance.TryGetSlot(number, out RoomSlot slot))
+            {
+                int team = _teams[number];
+                if (team == 0 || RoomSlots.Instance.GetTeamCount(team) == 0) continue;
+                players.Add(new MatchPlayer
+                {
+                    Number = number,
+                    Team = team,
+                    CellCount = _scores[number],
+                    Score = _scores[number],
+                    HasLeft = true,
+                });
+                continue;
+            }
             players.Add(new MatchPlayer
             {
                 Number = number,
@@ -131,8 +147,8 @@ public class PaintScore : MonoBehaviour
         owner != PlayerNumbers.None && _teams[number] != 0 && _teams[owner] == _teams[number];
 
     // 나간 사람은 칸이 사라져서 팀을 읽을 수 없다. 그래서 칠할 때 읽은 팀을 기억해 둔다.
-    private static int GetTeam(int number) =>
-        RoomSlots.Instance != null && RoomSlots.Instance.TryGetSlot(number, out RoomSlot slot) ? slot.Team : 0;
+    private int GetTeam(int number) =>
+        RoomSlots.Instance != null && RoomSlots.Instance.TryGetSlot(number, out RoomSlot slot) ? slot.Team : _teams[number];
 
     private Vector3 GetCenter(int column, int row) =>
         _origin + new Vector3((column + 0.5f) * CellSize, 0f, (row + 0.5f) * CellSize);

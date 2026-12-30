@@ -43,7 +43,7 @@ public class DevFlowPanel : MonoBehaviour
         GUI.enabled = !RoomService.IsBusy;
         if (_networkManager.IsServer && sceneName == SceneFlow.Room && GUILayout.Button("게임 시작")) StartGame();
         if (_networkManager.IsServer && sceneName == SceneFlow.Game && GUILayout.Button("대기실로")) ReturnToRoom();
-        if (GUILayout.Button("나가기")) _ = RoomService.LeaveAsync();
+        if (GUILayout.Button("나가기")) _ = RoomService.LeaveMatchAsync();
         GUI.enabled = true;
     }
 
