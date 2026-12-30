@@ -8,7 +8,7 @@
 ## 구성
 | 파일 (`Assets/Scripts/`) | 하는 일 |
 |---|---|
-| `Network/PlayerRecord` | 한 판을 전적에 더하기, "게임 중" 표시, 다시 시도, 중복 막기 |
+| `Network/PlayerRecord` | 한 판을 전적에 더하기, 전적 읽기, "게임 중" 표시, 다시 시도, 중복 막기 |
 | `Network/PlayerAccount` | 로그인한 계정 ID(`UserId`), 인터넷 확인과 15초 제한(`SendAsync`) |
 | `UI/ResultUI` | 결과를 받으면 저장을 부르고 상태 글자를 바꿈. `Game` 씬의 `UI_Result/Window/UI_Result_TxtSave` |
 
@@ -49,5 +49,4 @@ bool isSaved = await PlayerRecord.SaveMatchAsync(outcome, score); // 예외는 �
 - 저장은 대기실로 돌아가도 끝까지 진행된다. 게임을 끄면 멈추고, 표시가 남아 다음에 패배가 된다.
 - 방장의 테스트용 [대기실로] 버튼으로 끝낸 판은 결과가 없어서 표시가 남는다. 로그인한 채로 누르면 로비에서 패배가 된다.
 
-## 아직 없는 것
-- 전적을 보여 주는 화면
+전적을 보여 주는 화면은 [내 프로필](player-profile.md)에 있다.

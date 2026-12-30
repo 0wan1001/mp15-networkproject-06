@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -25,6 +26,9 @@ public class LobbyUI : MonoBehaviour
     [Tooltip("안내 팝업")]
     [SerializeField] private NoticePopup _noticePopup;
 
+    [Tooltip("내 프로필 칸")]
+    [SerializeField] private LobbyProfileUI _profileUI;
+
     private void Awake()
     {
         _createButton.onClick.AddListener(_createPopup.Open);
@@ -50,7 +54,10 @@ public class LobbyUI : MonoBehaviour
     // 지난 게임에서 중간에 나갔으면 패배로 저장하고 알린다.
     private async void SettleMatch()
     {
-        bool isLost = await PlayerRecord.SettleMatchAsync();
+        Task<bool> settling = PlayerRecord.SettleMatchAsync();
+        // 방금 더한 패배까지 보이도록, 전적은 이 저장이 끝난 뒤에 읽는다.
+        _profileUI.Load(settling);
+        bool isLost = await settling;
         // 저장하는 동안 방에 들어갔을 수 있다.
         if (this == null || !isLost) return;
         _noticePopup.Open("연결 끊김 안내", "지난 게임이 끝나기 전에 나가졌어요.\n이 게임은 패배로 처리됐어요.");

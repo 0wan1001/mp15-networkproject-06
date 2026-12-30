@@ -79,6 +79,20 @@ public static class PlayerAccount
         });
     }
 
+    /// <summary>닉네임 규칙에 맞으면 true. 2~8자이고 띄어쓰기가 없어야 한다.</summary>
+    public static bool IsNicknameValid(string nickname) =>
+        nickname.Length is >= MinNicknameLength and <= MaxNicknameLength && !nickname.Any(char.IsWhiteSpace);
+
+    /// <summary>계정의 닉네임을 바꾼다. 실패하면 예외가 난다. 로그인한 뒤에 PlayerProfile이 부른다.</summary>
+    public static async Task ChangeNicknameAsync(string nickname)
+    {
+        if (nickname == Nickname) return;
+
+        await SendAsync(() => FirebaseAuth.DefaultInstance.CurrentUser.UpdateUserProfileAsync(
+            new UserProfile { DisplayName = nickname }));
+        Nickname = nickname;
+    }
+
     /// <summary>실패 이유를 화면에 보여 줄 문구로 바꾼다.</summary>
     public static string GetMessage(AccountResult result) => result switch
     {
@@ -141,9 +155,7 @@ public static class PlayerAccount
         if (!Regex.IsMatch(password, PasswordPattern)) return AccountResult.InvalidPassword;
         if (password != passwordConfirm) return AccountResult.PasswordMismatch;
 
-        bool isNicknameValid = nickname.Length is >= MinNicknameLength and <= MaxNicknameLength
-            && !nickname.Any(char.IsWhiteSpace);
-        return isNicknameValid ? AccountResult.Success : AccountResult.InvalidNickname;
+        return IsNicknameValid(nickname) ? AccountResult.Success : AccountResult.InvalidNickname;
     }
 
     // failureResult: Firebase가 이유를 알려 주지 않고 실패했을 때(AuthError.Failure)의 결과
