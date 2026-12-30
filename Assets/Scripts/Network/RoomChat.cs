@@ -116,6 +116,8 @@ public class RoomChat : NetworkBehaviour
     private void ReceiveRpc(int number, string text)
     {
         if (!_slots.TryGetSlot(number, out RoomSlot slot)) return;
+        // 차단한 사람의 글은 내 화면에서만 숨긴다.
+        if (FriendService.IsBlocked(slot.UserId.ToString())) return;
         AddLine(new ChatLine($"[{slot.Nickname}]: {Clean(text)}", false, number == _numbers.LocalNumber));
     }
 
