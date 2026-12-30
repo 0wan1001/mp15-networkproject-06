@@ -49,6 +49,10 @@ public class LoadingScreenUI : MonoBehaviour
     [Range(0.05f, 2f)]
     [SerializeField] private float _fadeDuration = 0.3f;
 
+    [Tooltip("나갈 때 그림이 다 뜬 뒤 더 보여 주는 시간 (초, 0~5)")]
+    [Range(0f, 5f)]
+    [SerializeField] private float _leaveHoldTime = 1f;
+
     [Tooltip("표시가 도는 속도 (도/초, 0~720)")]
     [Range(0f, 720f)]
     [SerializeField] private float _spinSpeed = 240f;
@@ -95,10 +99,13 @@ public class LoadingScreenUI : MonoBehaviour
         Show(true, message);
     }
 
-    /// <summary>가리는 중이면 맵 그림까지 다 뜰 때까지 기다린다. 가리지 않았으면 바로 끝난다.</summary>
-    public async Task WaitShownAsync()
+    /// <summary>나가는 화면이 다 뜨고 읽을 시간이 지날 때까지 기다린다. 나가는 화면을 띄우지 않았으면 바로 끝난다.</summary>
+    public async Task WaitLeaveShownAsync()
     {
-        while (_isCovered && _hasPicture && _picture.alpha < 1f) await Task.Yield();
+        while (_isLeaving && _picture.alpha < 1f) await Task.Yield();
+
+        float endTime = Time.unscaledTime + _leaveHoldTime;
+        while (_isLeaving && Time.unscaledTime < endTime) await Task.Yield();
     }
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
