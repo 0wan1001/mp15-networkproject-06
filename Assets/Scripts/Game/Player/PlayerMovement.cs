@@ -36,6 +36,12 @@ public class PlayerMovement : NetworkBehaviour
         if (!IsOwner) return;
         // 기절 중에는 이동도 회전도 하지 않는다.
         if (_hitState.IsStunned) return;
+        // 카운트다운 중이거나 시간이 끝났으면 멈춘다. 시작하자마자 쏜 첫 발도 마우스 쪽으로 가게 조준만 해 둔다.
+        if (MatchTimer.IsActionBlocked)
+        {
+            UpdateAimPoint();
+            return;
+        }
 
         Move();
         LookAtMouse();
@@ -58,14 +64,22 @@ public class PlayerMovement : NetworkBehaviour
 
     private void LookAtMouse()
     {
-        // 캐릭터 높이에 투명한 바닥이 있다고 보고, 마우스가 가리키는 지점을 찾는다.
-        Plane ground = new Plane(Vector3.up, transform.position);
-        Ray ray = _camera.ScreenPointToRay(_inputHandler.MousePosition);
-        if (!ground.Raycast(ray, out float distance)) return;
+        if (!UpdateAimPoint()) return;
 
-        AimPoint = ray.GetPoint(distance);
         Vector3 direction = AimPoint - transform.position;
         if (direction.sqrMagnitude < 0.01f) return;
         transform.rotation = Quaternion.LookRotation(direction);
+    }
+
+    // 마우스가 바닥을 가리키지 않으면 false다.
+    private bool UpdateAimPoint()
+    {
+        // 캐릭터 높이에 투명한 바닥이 있다고 보고, 마우스가 가리키는 지점을 찾는다.
+        Plane ground = new Plane(Vector3.up, transform.position);
+        Ray ray = _camera.ScreenPointToRay(_inputHandler.MousePosition);
+        if (!ground.Raycast(ray, out float distance)) return false;
+
+        AimPoint = ray.GetPoint(distance);
+        return true;
     }
 }

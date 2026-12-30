@@ -92,7 +92,9 @@ public class PlayerAttack : NetworkBehaviour
         return position + Vector3.ClampMagnitude(offset, _characterData.AttackRange);
     }
 
-    private bool CanShoot() => !_hitState.IsStunned && !_isReloading.Value && _ammo.Value > 0;
+    // 카운트다운 중이거나 시간이 끝났으면 쏠 수 없다. 쏘는 사람과 호스트가 둘 다 확인한다.
+    private bool CanShoot() =>
+        !MatchTimer.IsActionBlocked && !_hitState.IsStunned && !_isReloading.Value && _ammo.Value > 0;
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void RequestFireRpc(Vector3 position, Vector3 landing)
@@ -148,7 +150,8 @@ public class PlayerAttack : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void RequestReloadRpc()
     {
-        if (_hitState.IsStunned || _isReloading.Value || _ammo.Value == _characterData.MaxAmmo) return;
+        if (MatchTimer.IsActionBlocked || _hitState.IsStunned) return;
+        if (_isReloading.Value || _ammo.Value == _characterData.MaxAmmo) return;
         StartReload();
     }
 
