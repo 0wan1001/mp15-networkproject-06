@@ -18,12 +18,8 @@ public class MatchTimeUI : MonoBehaviour
     [Tooltip("시간 글자 (분:초)")]
     [SerializeField] private Text _timeText;
 
-    [Tooltip("시간 판 위의 연장 글자. 연장 중에만 켠다. 판과 같이 흔들리지 않게 판 밖에 둔다")]
+    [Tooltip("점수 막대 아래의 연장 글자. 연장 중에만 켠다. 판과 같이 흔들리지 않게 판 밖에 둔다")]
     [SerializeField] private GameObject _overtimeLabel;
-
-    [Tooltip("연장 중에 시간 판을 내리는 거리. 위에 연장 글자가 들어갈 자리다 (UI 픽셀, 0~100)")]
-    [Range(0f, 100f)]
-    [SerializeField] private float _overtimeDrop = 48f;
 
     [Tooltip("평소 시간 판 그림")]
     [SerializeField] private Sprite _normalSprite;
@@ -65,8 +61,7 @@ public class MatchTimeUI : MonoBehaviour
             ? _timer.RemainingTime
             : _timer.GetPlayDuration(RoomService.Settings.Mode == RoomMode.Team));
         bool isShaking = seconds > 0 && seconds <= _shakeTime;
-        Vector2 position = isOvertime ? _panelPosition + Vector2.down * _overtimeDrop : _panelPosition;
-        _panel.anchoredPosition = isShaking ? position + Random.insideUnitCircle * _shakeSize : position;
+        _panel.anchoredPosition = isShaking ? _panelPosition + Random.insideUnitCircle * _shakeSize : _panelPosition;
 
         if (seconds == _shownSeconds && _timer.Phase == _shownPhase) return;
         _shownSeconds = seconds;

@@ -31,6 +31,10 @@ public class RoomSlotUI : MonoBehaviour
     [SerializeField] private Image _footCircle;
     [Tooltip("닉네임 글자")]
     [SerializeField] private Text _nameText;
+    [Tooltip("닉네임 버튼. 누르면 그 사람의 프로필 팝업이 열린다")]
+    [SerializeField] private Button _nameButton;
+    [Tooltip("유저 프로필 팝업")]
+    [SerializeField] private UserProfilePopup _profilePopup;
     [Tooltip("캐릭터를 안 골랐을 때 켜는 ? 그림")]
     [SerializeField] private GameObject _unknownCharacter;
     [Tooltip("고른 캐릭터가 보이는 그림. 무대를 찍은 RenderTexture에서 내 자리만 보여 준다")]
@@ -72,6 +76,7 @@ public class RoomSlotUI : MonoBehaviour
     {
         _previousButton.onClick.AddListener(() => ChangeCharacter(-1));
         _nextButton.onClick.AddListener(() => ChangeCharacter(1));
+        _nameButton.onClick.AddListener(OpenProfile);
     }
 
     private void OnEnable()
@@ -117,6 +122,11 @@ public class RoomSlotUI : MonoBehaviour
         _teamText.text = $"{slot.Team}팀";
         _stateTag.sprite = slot.IsReady ? _readyTag : _waitingTag;
         _stateText.text = GetStateText(slot, isHost, hasCharacter);
+    }
+
+    private void OpenProfile()
+    {
+        if (RoomSlots.Instance.TryGetSlot(_number, out RoomSlot slot)) _profilePopup.Open(slot);
     }
 
     // 아직 안 골랐으면 다음은 첫 번째, 이전은 마지막 캐릭터다.
