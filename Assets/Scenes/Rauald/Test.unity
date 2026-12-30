@@ -6929,7 +6929,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
 --- !u!95 &2003501504 stripped
 Animator:
-  m_CorrespondingSourceObject: {fileID: 1334921590034874679, guid: f2534338ac65dd846aafdb531226ff88, type: 3}
+  m_CorrespondingSourceObject: {fileID: 4933109548477725527, guid: f2534338ac65dd846aafdb531226ff88, type: 3}
   m_PrefabInstance: {fileID: 2003501502}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &2017187209
