@@ -10,7 +10,7 @@
 | `Assets/Scripts/Game/Player/PlayerAttack` | 발사 요청과 허락, 총알 수, 장전. `Player.prefab`에 붙어 있음 |
 | `Assets/Scripts/Game/Player/Bullet` | 포물선으로 날아가다 맞거나 바닥에 떨어지면 사라짐 |
 | `Assets/Scripts/Game/Player/PlayerInputHandler` | 왼쪽 클릭과 R키 입력 |
-| `Assets/Scripts/Game/Player/CharacterData` | 캐릭터마다 다른 수치 (칠하는 크기, 발사 간격, 사거리, 총알 속도, 총알 수, 장전 시간) |
+| `Assets/Scripts/Game/Player/CharacterData` | 캐릭터마다 다른 수치 (칠하는 크기, 발사 간격, 사거리, 총알 속도, 총알 수, 장전 시간). 실제 값은 `Assets/Data/Characters/`에 캐릭터마다 하나씩 있고, 캐릭터 선택이 생기기 전까지는 `Player.prefab`에 블레이즈를 연결해 둠 |
 | `Assets/Scripts/Game/Player/AttackRuleData` | 모두 같은 수치를 담는 데이터 |
 | `Assets/Data/AttackRule.asset` | 실제 수치 (총알 반지름 0.2m, 위치 차이 2m, 나가는 높이 1m, 가장 높은 높이 1.5m, 발사 시간 여유 0.1초) |
 | `Assets/Prefabs/Player/Bullet.prefab` | 총알 모습. 네트워크 오브젝트가 아님 |

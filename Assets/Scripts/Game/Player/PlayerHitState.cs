@@ -6,6 +6,7 @@ using UnityEngine;
 /// </summary>
 public class PlayerHitState : NetworkBehaviour
 {
+    [Tooltip("칸 수, 기절 시간, 무적 시간을 담은 규칙 데이터")]
     [SerializeField] private HitRuleData _hitRule;
 
     private readonly NetworkVariable<int> _gauge = new();
@@ -18,6 +19,9 @@ public class PlayerHitState : NetworkBehaviour
 
     /// <summary>기절 중이면 true. 이동, 공격, 스킬을 막을 때 읽는다.</summary>
     public bool IsStunned => _phase.Value == HitPhase.Stunned;
+
+    /// <summary>무적이면 true. 맞은 직후와 기절에서 깨어난 직후다. 깜빡임 표시가 읽는다.</summary>
+    public bool IsInvincible => _phase.Value == HitPhase.Invincible;
 
     /// <summary>적에게 맞았을 때 호스트에서 부른다. 기본 공격과 스킬이 같이 쓴다.</summary>
     public void TakeHit()
