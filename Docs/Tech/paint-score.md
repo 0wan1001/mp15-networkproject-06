@@ -45,6 +45,7 @@
 | 스코어 (= 칸 수) | `GetScore(플레이어 번호)` |
 | 비율 (0~1) | `GetRatio(플레이어 번호)` |
 | 전체 칸 수 (100%) | `PaintableCellCount` |
+| 호스트가 아닌 PC에서 읽기 | `PaintScoreSync`. [게임 화면 점수](match-score.md) |
 | 결과창에 넘길 기록 | `GetMatchPlayers()`. 스코어와 칸 수는 같은 값이다 |
 | 새 판 준비 | `Clear()`. 그림은 `PaintManager.Clear()`로 따로 지운다 |
 
@@ -65,7 +66,6 @@ _matchResult.TryFinish(_paintScore.GetMatchPlayers(), _paintScore.PaintableCellC
 | C | 칠과 점수 모두 지우기 |
 
 ## 아직 없는 것
-- 비율과 전체 칸 수를 다른 PC로 보내기 (`09-네트워크-동기화-명세.md`). 칠하기와 결과창은 모두에게 보인다.
-- 임시 점수창의 오른쪽 클릭과 C는 호스트 화면만 바꾼다.
+- 임시 점수창의 오른쪽 클릭과 C는 그림을 호스트 화면에서만 바꾼다. 점수는 모두에게 가서, 다른 PC에서는 그림과 점수가 어긋난다.
 - 제한 시간. 0초에 `TryFinish`를 부르는 쪽이 생기면 임시 버튼을 지운다.
 - 시간이 끝난 순간 아직 퍼지고 있는 얼룩을 점수에 넣을지는 게임 종료를 연결할 때 정한다.

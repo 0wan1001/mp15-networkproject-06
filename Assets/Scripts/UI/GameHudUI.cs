@@ -16,6 +16,9 @@ public class GameHudUI : MonoBehaviour
     [Tooltip("피격 게이지와 기절 안내")]
     [SerializeField] private HitGaugeUI _hitGaugeUI;
 
+    [Tooltip("플레이어 칸과 점수 막대")]
+    [SerializeField] private MatchScoreUI _matchScoreUI;
+
     [Tooltip("결과를 보내 주는 오브젝트. 결과가 오면 게임 화면 UI를 끈다")]
     [SerializeField] private MatchResult _matchResult;
 
@@ -39,6 +42,7 @@ public class GameHudUI : MonoBehaviour
         _ammoUI.SetPlayer(attack);
         _crosshairUI.SetPlayer(attack);
         _hitGaugeUI.SetPlayer(player.GetComponent<PlayerHitState>());
+        _matchScoreUI.ShowPlayers();
         _content.SetActive(true);
     }
 
