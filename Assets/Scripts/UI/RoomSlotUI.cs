@@ -86,7 +86,7 @@ public class RoomSlotUI : MonoBehaviour
         bool hasPlayer = slots != null && slots.TryGetSlot(_number, out slot);
         _content.SetActive(hasPlayer);
         _emptyContent.SetActive(!hasPlayer);
-        _stage.Show(_number, slot.Character);
+        _stage.Show(_number, slot.Character, slot.IsReady);
         if (!hasPlayer)
         {
             _card.sprite = _emptyCard;
