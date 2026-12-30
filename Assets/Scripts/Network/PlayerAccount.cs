@@ -7,6 +7,7 @@ using Firebase.Auth;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using UnityEngine;
+using UnityEngine.Networking;
 using Random = UnityEngine.Random;
 
 /// <summary>로그인과 회원가입의 결과. 화면에 보여 줄 문구는 PlayerAccount.GetMessage로 얻는다.</summary>
@@ -36,6 +37,9 @@ public static class PlayerAccount
     private const int MinNicknameLength = 2;
     private const int NicknameNumberMin = 10; // 임시 닉네임 뒤 숫자 (두 자리)
     private const int NicknameNumberMax = 99;
+    private const int RequestTimeout = 15000; // 서버의 답을 기다리는 시간 (밀리초)
+    private const int ReachTimeout = 5; // 인터넷이 되는지 확인하는 시간 (초)
+    private const string ServerUrl = "https://identitytoolkit.googleapis.com/"; // Firebase 로그인 서버
 
     // 8~30자, 영문 대문자·소문자·숫자·기호를 각각 1개 이상. Firebase 콘솔의 비밀번호 정책과 같아야 한다.
     private const string PasswordPattern = @"^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!-/:-@\[-`{-~]).{8,30}$";
@@ -117,10 +121,14 @@ public static class PlayerAccount
     {
         try
         {
-            DependencyStatus status = await FirebaseApp.CheckAndFixDependenciesAsync();
-            if (status != DependencyStatus.Available) throw new InvalidOperationException($"Firebase 준비 실패: {status}");
+            // Firebase가 답을 주지 않을 때도 화면이 계속 기다리지 않게 한다.
+            Task requestTask = SendAsync(request);
+            if (await Task.WhenAny(requestTask, Task.Delay(RequestTimeout)) != requestTask)
+            {
+                throw new TimeoutException("Firebase가 시간 안에 답하지 않음");
+            }
 
-            await request(FirebaseAuth.DefaultInstance);
+            await requestTask;
             return AccountResult.Success;
         }
         catch (Exception exception)
@@ -129,6 +137,26 @@ public static class PlayerAccount
             if (result == AccountResult.ConnectionFailed) Debug.LogWarning($"계정 서버 연결 실패: {exception}");
             return result;
         }
+    }
+
+    private static async Task SendAsync(Func<FirebaseAuth, Task> request)
+    {
+        // PC용 Firebase는 연결에 한 번 실패하면 인터넷이 돌아와도 답을 주지 않는다. 먼저 확인하고 부른다.
+        if (!await CanReachServerAsync()) throw new InvalidOperationException("Firebase 서버에 닿지 않음");
+
+        DependencyStatus status = await FirebaseApp.CheckAndFixDependenciesAsync();
+        if (status != DependencyStatus.Available) throw new InvalidOperationException($"Firebase 준비 실패: {status}");
+
+        await request(FirebaseAuth.DefaultInstance);
+    }
+
+    private static async Task<bool> CanReachServerAsync()
+    {
+        using UnityWebRequest request = UnityWebRequest.Head(ServerUrl);
+        request.timeout = ReachTimeout;
+        await request.SendWebRequest();
+        // 서버가 오류 번호로 답해도 인터넷은 되는 것이다.
+        return request.result != UnityWebRequest.Result.ConnectionError;
     }
 
     private static AccountResult ToResult(Exception exception, AccountResult failureResult)
