@@ -22,6 +22,9 @@ public class PaintColorData : ScriptableObject
         new(0x34, 0x34, 0x4A, 0xFF), // 먹색
     };
 
+    /// <summary>고를 수 있는 색의 수 (개)</summary>
+    public int Count => _colors.Length;
+
     /// <summary>색 번호(0부터)로 색을 찾는다.</summary>
     public Color32 GetColor(int colorIndex) => _colors[colorIndex];
 }

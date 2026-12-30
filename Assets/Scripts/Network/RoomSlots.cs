@@ -116,6 +116,19 @@ public class RoomSlots : NetworkBehaviour
     /// <summary>상대 팀으로 옮겨 달라고 호스트에게 요청한다. 팀전에서만 쓴다. 받아들여지면 OnChanged로 알린다.</summary>
     public void RequestTeamChange() => ChangeTeamRpc();
 
+    /// <summary>내 페인트 색을 바꿔 달라고 호스트에게 요청한다. 팀전이면 팀 전체가 바뀐다. 받아들여지면 OnChanged로 알린다.</summary>
+    public void RequestColor(int colorIndex) => ChangeColorRpc(colorIndex);
+
+    /// <summary>그 칸의 사람이 고를 수 있는 색이면 true. 자기와 팀원이 쓰는 색은 막지 않는다.</summary>
+    public bool IsColorAvailable(RoomSlot mySlot, int colorIndex)
+    {
+        foreach (RoomSlot slot in _slots)
+        {
+            if (slot.ColorIndex == colorIndex && !HasSameColor(slot, mySlot)) return false;
+        }
+        return true;
+    }
+
     /// <summary>팀의 인원 (명)</summary>
     public int GetTeamCount(int team)
     {
@@ -189,10 +202,32 @@ public class RoomSlots : NetworkBehaviour
             int newTeam = slot.Team == FirstTeam ? SecondTeam : FirstTeam;
             if (GetTeamCount(newTeam) >= TeamSize) return;
 
-            slot.ColorIndex = PickColorIndex(newTeam);
+            // 혼자 있던 팀에서 빈 팀으로 가면 고른 색을 그대로 쓴다.
+            bool canKeepColor = GetTeamCount(newTeam) == 0 && GetTeamCount(slot.Team) == 1;
+            if (!canKeepColor) slot.ColorIndex = PickColorIndex(newTeam);
             slot.Team = newTeam;
             _slots[i] = slot;
             return;
+        }
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void ChangeColorRpc(int colorIndex, RpcParams rpcParams = default)
+    {
+        if (colorIndex < 0 || colorIndex >= _paintColors.Count) return;
+
+        int number = _numbers.GetNumber(rpcParams.Receive.SenderClientId);
+        if (!TryGetSlot(number, out RoomSlot mySlot)) return;
+        // 준비한 뒤에는 바꿀 수 없다. 두 사람이 동시에 골랐으면 먼저 도착한 요청만 받는다.
+        if (mySlot.IsReady || !IsColorAvailable(mySlot, colorIndex)) return;
+
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            RoomSlot slot = _slots[i];
+            // 팀원이 이미 준비했어도 팀 색은 함께 바뀐다.
+            if (!HasSameColor(slot, mySlot)) continue;
+            slot.ColorIndex = colorIndex;
+            _slots[i] = slot;
         }
     }
 
@@ -284,6 +319,10 @@ public class RoomSlots : NetworkBehaviour
         while (IsColorUsed(colorIndex)) colorIndex++;
         return colorIndex;
     }
+
+    // 같은 사람이거나 같은 팀이면 색을 함께 쓴다.
+    private static bool HasSameColor(RoomSlot a, RoomSlot b) =>
+        a.Number == b.Number || (a.Team != NoTeam && a.Team == b.Team);
 
     private bool IsColorUsed(int colorIndex)
     {
