@@ -1,0 +1,41 @@
+# 로그인과 회원가입
+
+## 목적
+타이틀에서 이메일로 가입하고 로그인해서 로비로 간다. 못 하면 이유를 알려 준다.
+규칙은 [계정·전적 명세](../Design/11-계정-전적-명세.md)를 따른다.
+
+## 구성
+| 파일 (`Assets/Scripts/`) | 하는 일 |
+|---|---|
+| `Network/PlayerAccount` | 가입, 로그인, 내 닉네임, 실패 문구. Firebase는 이 파일에서만 쓴다 |
+| `UI/TitleUI`, `LoginPopup`, `SignUpPopup` | `Title` 씬의 버튼과 팝업 |
+| `UI/NoticePopup` | 실패와 가입 완료 안내. 확인을 누른 뒤 할 일을 넘길 수 있다 |
+
+## 로그인이 두 개다
+| 로그인 | 쓰는 곳 | 플레이어에게 보이나 |
+|---|---|---|
+| Firebase (이메일, 비밀번호) | 계정, 닉네임 | 보임 |
+| Unity 익명 로그인 (`SignInAsync`) | 방 만들기와 입장 | 안 보임. `RoomService`가 부른다 |
+
+## 쓰는 방법
+```csharp
+AccountResult result = await PlayerAccount.LogInAsync(email, password);
+if (result != AccountResult.Success) text = PlayerAccount.GetMessage(result); // 예외는 나지 않는다
+string nickname = PlayerAccount.Nickname; // 가입할 때 정한 닉네임. Firebase 계정의 DisplayName에 있다
+```
+
+## 처음 받는 사람
+1. Firebase 패키지는 저장소의 `GooglePackages/`에 있다. Git LFS로 받는다.
+2. 처음 열 때 유니티에 **Missing Signature** 창이 뜰 수 있다. 구글 패키지에 Unity 서명이 없다는 경고다. 계속하면 된다.
+3. Firebase 설정 파일 `google-services.json`은 저장소에 없다. 영환에게 받아 `Assets/`에 넣는다. 없으면 가입과 로그인이 안 된다.
+4. `Title`에서 Play. 로그인 없이 시험하려면 왼쪽 위 테스트용 **로비로** 버튼을 누른다. 임시 닉네임이 된다.
+
+## 지킬 것
+- 비밀번호 규칙은 `PlayerAccount`의 `PasswordPattern`, 회원가입 팝업의 안내 글자, Firebase 콘솔의 비밀번호 정책 세 곳이 같아야 한다.
+- 비밀번호를 저장하거나 로그에 남기지 않는다.
+- PC용 Firebase는 틀린 비밀번호와 없는 이메일을 이유 없이 `AuthError.Failure`로 준다. 그래서 로그인할 때의 `Failure`는 "이메일 또는 비밀번호가 틀렸습니다"로 안내한다.
+- Firebase 패키지 버전은 App과 Auth를 똑같이 맞춘다.
+
+## 아직 없는 것
+- 이메일 저장, 자동 로그인, 로그아웃, 게임 종료 팝업, 이메일 인증, 비밀번호 찾기, 닉네임 뒤 `#숫자`
+- Firebase Unity SDK의 Windows 지원은 공식 문서상 개발용 베타다. 스토어에 낼 때는 다시 정해야 한다
