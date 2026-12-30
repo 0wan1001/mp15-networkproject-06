@@ -7,7 +7,7 @@
 ## 구성
 | 파일 (`Assets/Scripts/`) | 하는 일 |
 |---|---|
-| `Network/PlayerAccount` | 가입, 로그인, 내 닉네임, 실패 문구. Firebase는 이 파일에서만 쓴다 |
+| `Network/PlayerAccount` | 가입, 로그인, 내 닉네임, 계정 ID, 실패 문구, Firebase에 요청 보내기. 전적은 [전적 저장](player-record.md) |
 | `UI/TitleUI`, `LoginPopup`, `SignUpPopup` | `Title` 씬의 버튼과 팝업 |
 | `UI/NoticePopup` | 실패와 가입 완료 안내. 확인을 누른 뒤 할 일을 넘길 수 있다 |
 
@@ -27,16 +27,16 @@ string nickname = PlayerAccount.Nickname; // 가입할 때 정한 닉네임. Fir
 ## 처음 받는 사람
 1. Firebase 패키지는 저장소의 `GooglePackages/`에 있다. Git LFS로 받는다.
 2. 처음 열 때 유니티에 **Missing Signature** 창이 뜰 수 있다. 구글 패키지에 Unity 서명이 없다는 경고다. 계속하면 된다.
-3. Firebase 설정 파일 `google-services.json`은 저장소에 없다. 영환에게 받아 `Assets/`에 넣는다. 없으면 가입과 로그인이 안 된다.
+3. Firebase 설정 파일 `google-services.json`은 저장소에 없다. 영환에게 받아 `Assets/`에 넣는다. 없으면 가입과 로그인이 안 된다. 파일 안에 `firebase_url`이 없으면 예전 파일이라 전적이 저장되지 않는다. 새로 받는다.
 4. `Title`에서 Play. 로그인 없이 시험하려면 왼쪽 위 테스트용 **로비로** 버튼을 누른다. 임시 닉네임이 된다.
 
 ## 지킬 것
 - 비밀번호 규칙은 `PlayerAccount`의 `PasswordPattern`, 회원가입 팝업의 안내 글자, Firebase 콘솔의 비밀번호 정책 세 곳이 같아야 한다.
 - 비밀번호를 저장하거나 로그에 남기지 않는다.
 - PC용 Firebase는 틀린 비밀번호와 없는 이메일을 이유 없이 `AuthError.Failure`로 준다. 그래서 로그인할 때의 `Failure`는 "이메일 또는 비밀번호가 틀렸습니다"로 안내한다.
-- PC용 Firebase는 연결에 한 번 실패하면 인터넷이 돌아와도 답을 주지 않고, 에디터도 Play를 끝낼 때 멈춘다. 그래서 `PlayerAccount`가 서버에 닿는지 먼저 확인한 뒤에만 Firebase를 부른다. Firebase를 부르는 코드를 더할 때는 `RunAsync`를 거친다.
+- PC용 Firebase는 연결에 한 번 실패하면 인터넷이 돌아와도 답을 주지 않고, 에디터도 Play를 끝낼 때 멈춘다. 그래서 `PlayerAccount`가 서버에 닿는지 먼저 확인한 뒤에만 Firebase를 부른다. Firebase를 부르는 코드를 더할 때는 `PlayerAccount.SendAsync`를 거친다.
 - 15초 동안 답이 없으면 "서버에 연결하지 못했습니다"로 끝낸다.
-- Firebase 패키지 버전은 App과 Auth를 똑같이 맞춘다.
+- Firebase 패키지 버전은 App, Auth, Database를 똑같이 맞춘다.
 
 ## 아직 없는 것
 - 이메일 저장, 자동 로그인, 로그아웃, 게임 종료 팝업, 이메일 인증, 비밀번호 찾기, 닉네임 뒤 `#숫자`
