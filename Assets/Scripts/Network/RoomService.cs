@@ -18,6 +18,14 @@ public enum RoomResult
     ConnectionFailed,
 }
 
+/// <summary>직접 나가지 않았는데 로비로 돌아온 이유. None은 그런 일이 없었다는 뜻이다.</summary>
+public enum RoomLostReason
+{
+    None,
+    Disconnected,
+    HostLeft,
+}
+
 /// <summary>방 리스트에 보여 줄 방 하나의 정보. RoomService.GetRoomsAsync로 받는다.</summary>
 public readonly struct RoomInfo
 {
@@ -64,12 +72,15 @@ public static class RoomService
     private const string InvalidCharacterMessage = "invalid character";
     private const string InvalidCodeMessage = "failed validation";
 
+    // 방장이 정상으로 나갈 때 Netcode가 참가자에게 보내는 끊김 이유 (2.14.0). 패키지를 올리면 다시 확인한다.
+    private const string HostLeftMessage = "host shutting down";
+
     // 도쿄. 지정하지 않으면 방을 만들 때마다 가장 빠른 지역을 재느라 0.7초 넘게 더 걸린다. 한국 지역은 없다.
     private const string RelayRegion = "asia-northeast1";
 
     private static ISession _session;
     private static Task _signInTask;
-    private static bool _hasDisconnectNotice;
+    private static RoomLostReason _lostReason;
 
     /// <summary>방 정보를 읽을 수 있게 되었을 때와 바뀌었을 때</summary>
     public static event Action OnRoomChanged;
@@ -206,16 +217,16 @@ public static class RoomService
         do await Task.Yield(); while (IsBusy);
         if (Application.exitCancellationToken.IsCancellationRequested || !IsInRoom) return;
 
-        _hasDisconnectNotice = true;
+        _lostReason = HasHostLeft() ? RoomLostReason.HostLeft : RoomLostReason.Disconnected;
         await LeaveAsync();
     }
 
-    /// <summary>연결이 끊겨 로비로 돌아왔는지. 안내가 한 번만 뜨도록 읽으면 지워진다. LobbyUI가 부른다.</summary>
-    public static bool TakeDisconnectNotice()
+    /// <summary>방을 잃고 로비로 돌아온 이유. 안내가 한 번만 뜨도록 읽으면 지워진다. LobbyUI가 부른다.</summary>
+    public static RoomLostReason TakeLostReason()
     {
-        bool hasNotice = _hasDisconnectNotice;
-        _hasDisconnectNotice = false;
-        return hasNotice;
+        RoomLostReason reason = _lostReason;
+        _lostReason = RoomLostReason.None;
+        return reason;
     }
 
     /// <summary>방을 "게임 중"으로 바꾸고 새 입장을 막는다. 방장이 게임을 시작하기 전에 부른다. 실패하면 false다.</summary>
@@ -223,6 +234,36 @@ public static class RoomService
 
     /// <summary>방을 "대기 중"으로 바꾸고 입장을 다시 연다. 방장이 대기실로 돌아온 뒤에 부른다. 실패하면 false다.</summary>
     public static Task<bool> OpenEntryAsync() => SetInGameAsync(false);
+
+    /// <summary>
+    /// 제목, 맵, 모드, 아이템 여부를 바꿔 저장한다. 방장만 부른다. 실패하면 원래 값으로 되돌리고 false다.
+    /// 준비 해제와 팀 나누기는 하지 않으므로 화면에서는 RoomSlots.ChangeSettingsAsync를 부른다.
+    /// </summary>
+    public static async Task<bool> SaveSettingsAsync(RoomSettings settings)
+    {
+        if (IsBusy || !IsInRoom) return false;
+
+        IsBusy = true;
+        IHostSession session = _session.AsHost();
+        RoomSettings oldSettings = Settings;
+        try
+        {
+            SetSettings(session, settings);
+            await session.SavePropertiesAsync();
+            return true;
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"방 설정 변경 실패: {exception}");
+            // 서버에 저장되지 않았으므로 내 PC의 값도 되돌린다.
+            SetSettings(session, oldSettings);
+            return false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
 
     /// <summary>실패 이유를 화면에 보여 줄 문구로 바꾼다.</summary>
     public static string GetMessage(RoomResult result) => result switch
@@ -234,6 +275,10 @@ public static class RoomService
         RoomResult.ConnectionFailed => "서버에 연결하지 못했습니다",
         _ => string.Empty,
     };
+
+    // 끊김 이유와 방 삭제 소식 중 무엇이 먼저 올지 몰라서 둘 다 본다.
+    private static bool HasHostLeft() =>
+        _session.State == SessionState.Deleted || NetworkManager.Singleton.DisconnectReason.Contains(HostLeftMessage);
 
     private static async Task<RoomResult> EnterAsync(Func<Task> enter)
     {
@@ -259,7 +304,7 @@ public static class RoomService
             // 대기실 화면이 먼저 열린 뒤에 실패하면 방 없이 대기실에 갇힌다.
             if (SceneManager.GetActiveScene().name != SceneFlow.Lobby)
             {
-                _hasDisconnectNotice = true;
+                _lostReason = RoomLostReason.Disconnected;
                 SceneFlow.LoadLocal(SceneFlow.Lobby);
             }
             return result;
@@ -309,6 +354,14 @@ public static class RoomService
     {
         session.IsLocked = isInGame;
         session.SetProperty(InGameKey, MakeFlag(isInGame));
+    }
+
+    private static void SetSettings(IHostSession session, RoomSettings settings)
+    {
+        session.Name = MakeTitle(settings.Title);
+        session.SetProperty(MapKey, new SessionProperty(settings.MapNumber.ToString()));
+        session.SetProperty(ModeKey, new SessionProperty(((int)settings.Mode).ToString()));
+        session.SetProperty(ItemsKey, MakeFlag(settings.HasItems));
     }
 
     private static RoomResult ToResult(Exception exception)

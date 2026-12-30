@@ -6,6 +6,8 @@ using UnityEngine;
 /// </summary>
 public class PlayerHitState : NetworkBehaviour
 {
+    private const int NoTeam = 0; // 개인전
+
     [Tooltip("칸 수, 기절 시간, 무적 시간을 담은 규칙 데이터")]
     [SerializeField] private HitRuleData _hitRule;
 
@@ -23,11 +25,12 @@ public class PlayerHitState : NetworkBehaviour
     /// <summary>무적이면 true. 맞은 직후와 기절에서 깨어난 직후다. 깜빡임 표시가 읽는다.</summary>
     public bool IsInvincible => _phase.Value == HitPhase.Invincible;
 
-    /// <summary>적에게 맞았을 때 호스트에서 부른다. 기본 공격과 스킬이 같이 쓴다.</summary>
-    public void TakeHit()
+    /// <summary>맞았을 때 호스트에서 때린 사람의 플레이어 번호로 부른다. 같은 팀이면 무시한다. 기본 공격과 스킬이 같이 쓴다.</summary>
+    public void TakeHit(int attackerNumber)
     {
         if (!IsServer) return;
         if (_phase.Value != HitPhase.Normal) return;
+        if (IsTeammate(attackerNumber)) return;
 
         _gauge.Value++;
         if (_gauge.Value >= _hitRule.MaxGauge)
@@ -63,6 +66,19 @@ public class PlayerHitState : NetworkBehaviour
         {
             _phase.Value = HitPhase.Normal;
         }
+    }
+
+    private bool IsTeammate(int attackerNumber)
+    {
+        // 테스트 씬에는 대기실 정보가 없다.
+        RoomSlots slots = RoomSlots.Instance;
+        if (slots == null) return false;
+
+        int myNumber = PlayerNumbers.Instance.GetNumber(OwnerClientId);
+        return slots.TryGetSlot(attackerNumber, out RoomSlot attacker)
+            && slots.TryGetSlot(myNumber, out RoomSlot me)
+            && attacker.Team != NoTeam
+            && attacker.Team == me.Team;
     }
 
     private void StartPhase(HitPhase phase, float duration)

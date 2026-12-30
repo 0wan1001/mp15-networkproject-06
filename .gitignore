@@ -152,6 +152,10 @@ crashlytics-build.properties
 *.keystore
 *.jks
 
+# Firebase 설정 파일 (저장소가 공개라서 올리지 않는다. 영환에게 받아 Assets/에 넣는다)
+/[Aa]ssets/google-services.json*
+/[Aa]ssets/StreamingAssets/google-services-desktop.json*
+
 # Claude Code 개인 설정, Python 캐시
 .claude/settings.local.json
 __pycache__/
