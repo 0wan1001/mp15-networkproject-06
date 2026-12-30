@@ -47,19 +47,22 @@ public class RoomSlots : NetworkBehaviour
         get
         {
             int hostNumber = _numbers.GetNumber(NetworkManager.ServerClientId);
-            int firstTeamCount = 0;
             foreach (RoomSlot slot in _slots)
             {
                 if (slot.Character == CharacterType.None) return false;
                 if (slot.Number != hostNumber && !slot.IsReady) return false;
-                if (slot.Team == FirstTeam) firstTeamCount++;
             }
-
-            return RoomService.Settings.Mode == RoomMode.Team
-                ? _slots.Count == PlayerNumbers.MaxPlayers && firstTeamCount == TeamSize
-                : _slots.Count >= MinPlayers;
+            return HasEnoughPlayers;
         }
     }
+
+    /// <summary>인원이 시작 조건에 맞으면 true. 개인전 2명 이상 또는 팀전 2:2다. 방에 있을 때만 읽는다.</summary>
+    public bool HasEnoughPlayers => RoomService.Settings.Mode == RoomMode.Team
+        ? GetTeamCount(FirstTeam) == TeamSize && GetTeamCount(SecondTeam) == TeamSize
+        : _slots.Count >= MinPlayers;
+
+    /// <summary>시작 버튼을 눌러 게임으로 가는 중이면 true. 호스트에서만 맞는 값이고, 모두 들어오면 false가 된다.</summary>
+    public bool IsStarting => _isStarting;
 
     private void Awake() => _numbers = GetComponent<PlayerNumbers>();
 
