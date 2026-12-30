@@ -21,7 +21,7 @@
 ## 흐름
 | 지금 단계 | 일어난 일 | 다음 단계 |
 |---|---|---|
-| `Countdown` | 모두 게임 씬에 들어옴 → 호스트의 `MatchFlow`가 `StartCountdown` → 3초 뒤 `StartPlay` | `Playing` |
+| `Countdown` | 모두 게임 씬에 들어옴 → 로딩창이 걷힘 (`loading-screen.md`) → 호스트의 `MatchFlow`가 `StartCountdown` → 3초 뒤 `StartPlay` | `Playing` |
 | `Countdown` | 로딩이나 카운트다운 중에 나가서 인원이 모자람 → 모두 대기실로 | 없음 |
 | `Playing` | 0초 → `OnTimeUp` → 호스트가 `StartOvertime` (1등 동점) | `Overtime` |
 | `Playing`, `Overtime` | 0초 → `OnTimeUp` → 호스트가 `Finish` | `Finished` |
@@ -59,6 +59,5 @@ else _timer.StartOvertime();
 - 게임 씬을 다시 열면 `Countdown`부터 다시 시작한다.
 
 ## 아직 없는 것
-- 로딩을 기다리는 동안의 안내와 화면을 어둡게 하는 연출
 - 결과는 0초의 점수로 정해진다. 0초에 날아가던 총알이 그 뒤에 칠해도 바뀌지 않는다
 - 0초에 아직 퍼지고 있는 얼룩은 점수에 들어가지 않는다
