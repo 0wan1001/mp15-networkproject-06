@@ -6,11 +6,9 @@ using UnityEngine;
 /// 기본 공격과 장전. 쏘는 사람은 요청만 하고, 발사와 맞음, 총알 수는 호스트가 정한다.
 /// </summary>
 [RequireComponent(typeof(PlayerInputHandler), typeof(PlayerHitState), typeof(PlayerMovement))]
+[RequireComponent(typeof(PlayerCharacter))]
 public class PlayerAttack : NetworkBehaviour
 {
-    [Tooltip("총알 수, 발사 간격 같은 캐릭터 능력치")]
-    [SerializeField] private CharacterData _characterData;
-
     [Tooltip("모든 캐릭터가 같이 쓰는 공격 규칙")]
     [SerializeField] private AttackRuleData _attackRule;
 
@@ -23,6 +21,7 @@ public class PlayerAttack : NetworkBehaviour
     private PlayerInputHandler _inputHandler;
     private PlayerHitState _hitState;
     private PlayerMovement _movement;
+    private PlayerCharacter _character;
     // 내 화면에서 다음 총알을 쏠 수 있는 시각 (초)
     private float _nextShotTime;
     // 아래 둘은 호스트만 쓴다 (초).
@@ -36,27 +35,28 @@ public class PlayerAttack : NetworkBehaviour
     public int Ammo => _ammo.Value;
 
     /// <summary>가득 찼을 때 총알 수 (발)</summary>
-    public int MaxAmmo => _characterData.MaxAmmo;
+    public int MaxAmmo => _character.Data.MaxAmmo;
 
     /// <summary>장전 중이면 true</summary>
     public bool IsReloading => _isReloading.Value;
 
     /// <summary>장전에 걸리는 시간 (초)</summary>
-    public float ReloadDuration => _characterData.ReloadDuration;
+    public float ReloadDuration => _character.Data.ReloadDuration;
 
     /// <summary>기본 공격 사거리 (m)</summary>
-    public float AttackRange => _characterData.AttackRange;
+    public float AttackRange => _character.Data.AttackRange;
 
     private void Awake()
     {
         _inputHandler = GetComponent<PlayerInputHandler>();
         _hitState = GetComponent<PlayerHitState>();
         _movement = GetComponent<PlayerMovement>();
+        _character = GetComponent<PlayerCharacter>();
     }
 
     public override void OnNetworkSpawn()
     {
-        if (IsServer) _ammo.Value = _characterData.MaxAmmo;
+        if (IsServer) _ammo.Value = _character.Data.MaxAmmo;
         if (IsOwner) _inputHandler.OnReloadPressed += RequestReloadRpc;
     }
 
@@ -76,7 +76,7 @@ public class PlayerAttack : NetworkBehaviour
     private void Shoot()
     {
         if (Time.time < _nextShotTime || !CanShoot()) return;
-        _nextShotTime = Time.time + _characterData.FireInterval;
+        _nextShotTime = Time.time + _character.Data.FireInterval;
 
         Vector3 landing = LimitRange(transform.position, _movement.AimPoint);
         // 호스트는 바로 진짜 총알을 만들므로 보여 주기용이 필요 없다.
@@ -89,7 +89,7 @@ public class PlayerAttack : NetworkBehaviour
     {
         Vector3 offset = target - position;
         offset.y = 0f;
-        return position + Vector3.ClampMagnitude(offset, _characterData.AttackRange);
+        return position + Vector3.ClampMagnitude(offset, _character.Data.AttackRange);
     }
 
     // 카운트다운 중이거나 시간이 끝났으면 쏠 수 없다. 쏘는 사람과 호스트가 둘 다 확인한다.
@@ -105,7 +105,7 @@ public class PlayerAttack : NetworkBehaviour
         if (Vector3.Distance(position, transform.position) > _attackRule.MaxPositionError) return;
 
         // 일찍 받아 준 만큼 다음을 늦춰서, 평균 연사 속도는 빨라지지 않는다.
-        _nextAllowedTime = Mathf.Max(Time.time, _nextAllowedTime) + _characterData.FireInterval;
+        _nextAllowedTime = Mathf.Max(Time.time, _nextAllowedTime) + _character.Data.FireInterval;
         _ammo.Value--;
         // 요청한 PC를 믿지 않고 호스트가 사거리를 다시 확인한다.
         landing = LimitRange(position, landing);
@@ -125,7 +125,7 @@ public class PlayerAttack : NetworkBehaviour
     {
         Vector3 start = position + Vector3.up * _attackRule.FireHeight;
         Bullet bullet = Instantiate(_bulletPrefab, start, Quaternion.identity);
-        bullet.Fire(_hitState, landing, _characterData, _attackRule, onEnded);
+        bullet.Fire(_hitState, landing, _character.Data, _attackRule, onEnded);
     }
 
     // 호스트의 총알이 끝났을 때만 불린다.
@@ -144,21 +144,21 @@ public class PlayerAttack : NetworkBehaviour
             position = player.transform.position;
         }
 
-        OnPaintRequested?.Invoke(number, position, _characterData.PaintRadius, hitWall);
+        OnPaintRequested?.Invoke(number, position, _character.Data.PaintRadius, hitWall);
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void RequestReloadRpc()
     {
         if (MatchTimer.IsActionBlocked || _hitState.IsStunned) return;
-        if (_isReloading.Value || _ammo.Value == _characterData.MaxAmmo) return;
+        if (_isReloading.Value || _ammo.Value == _character.Data.MaxAmmo) return;
         StartReload();
     }
 
     private void StartReload()
     {
         _isReloading.Value = true;
-        _reloadEndTime = Time.time + _characterData.ReloadDuration;
+        _reloadEndTime = Time.time + _character.Data.ReloadDuration;
     }
 
     // 호스트만 매 프레임 부른다.
@@ -179,7 +179,7 @@ public class PlayerAttack : NetworkBehaviour
         }
 
         if (Time.time < _reloadEndTime) return;
-        _ammo.Value = _characterData.MaxAmmo;
+        _ammo.Value = _character.Data.MaxAmmo;
         _isReloading.Value = false;
     }
 }
