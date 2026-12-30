@@ -95,7 +95,7 @@ public class SettingsPopup : MonoBehaviour
     [Tooltip("전체 되돌리기 버튼. 확인창을 연다")]
     [SerializeField] private Button _resetAllButton;
 
-    [Tooltip("왼쪽 아래 빨간 버튼. 게임에서는 게임 나가기, 로비에서는 로그아웃이다")]
+    [Tooltip("왼쪽 아래 빨간 버튼. 게임에서는 게임 나가기, 대기실에서는 방 나가기, 로비에서는 로그아웃이다")]
     [SerializeField] private Button _exitButton;
 
     [Tooltip("팝업을 닫는 X 버튼")]
