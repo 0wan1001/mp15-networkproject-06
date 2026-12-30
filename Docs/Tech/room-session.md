@@ -15,6 +15,7 @@
 | `Network/NetworkBootstrap` | 접속이 끊기면 `RoomService`에 알린다 |
 | `UI/NoticePopup` | 제목, 내용, 확인 버튼만 있는 안내 팝업. 지금은 `Lobby` 씬에서 연결 끊김 안내로 쓴다 |
 | `UI/RoomCodeUI` | `Room` 씬의 방 코드 글자와 복사 버튼 |
+| `UI/RoomLeaveUI` | `Room` 씬의 나가기 버튼과 확인창(`UI_Room_Leave`). 방장에게는 방이 없어진다고 알려 준다 |
 
 ## 흐름
 - **만들기:** Unity 익명 로그인 → 세션 생성(Relay) → 세션이 호스트를 시작 → 모두 대기실로
