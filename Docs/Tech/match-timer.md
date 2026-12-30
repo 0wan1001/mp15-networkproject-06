@@ -8,7 +8,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `Assets/Scripts/Game/Match/MatchTimer` | 단계와 끝나는 시각. 호스트만 바꾼다 |
-| `Assets/Scripts/Game/Match/MatchFlow` | 게임 씬에서 시간을 시작하고, 0초에 결과나 연장으로 잇는다. 호스트만 일한다 |
+| `Assets/Scripts/Game/Match/MatchFlow` | 게임 씬에서 시간을 시작하고, 0초에 결과나 연장으로 잇는다. 한 사람이나 한 팀만 남으면 바로 끝낸다. 진행은 호스트만 하고, 다른 PC는 판이 시작된 것만 전적에 알린다 |
 | `Assets/Scripts/Game/Match/MatchReturn` | 결과창에서 확인한 사람을 세고 모두 대기실로 옮긴다. 옮기는 것은 호스트만 한다 |
 | `Assets/Scripts/UI/ResultConfirmUI` | [확인]을 누르면 호스트에게 알리고 "대기 중 1/4"를 보여 준다 |
 | `Assets/Scripts/UI/MatchTimeUI` | 게임 화면 위쪽의 시간. 30초부터 빨간색, 10초부터 흔들림 (인스펙터에서 바꿈) |
@@ -23,6 +23,7 @@
 | `Countdown` | 모두 게임 씬에 들어옴 → 호스트의 `MatchFlow`가 `StartPlay` | `Playing` |
 | `Playing` | 0초 → `OnTimeUp` → 호스트가 `StartOvertime` (1등 동점) | `Overtime` |
 | `Playing`, `Overtime` | 0초 → `OnTimeUp` → 호스트가 `Finish` | `Finished` |
+| `Playing`, `Overtime` | 누가 나가서 한 사람이나 한 팀만 남음 → 남은 쪽 승리로 결과를 보내고 `Finish` | `Finished` |
 
 결과가 나온 뒤에는 접속한 사람이 모두 [확인]을 누르거나 15초가 지나면 함께 대기실로 간다. 방, 팀, 캐릭터, 색은 그대로이고 준비만 풀린다. 입장도 다시 열린다.
 
@@ -52,6 +53,7 @@ else _timer.StartOvertime();
 - 게임 씬을 다시 열면 `Countdown`부터 다시 시작한다.
 
 ## 아직 없는 것
+- 로딩 중에 나가서 인원이 모자랄 때 대기실로 돌아가기 (「게임 시작 처리」). 지금은 혼자 남아도 시작한다
 - 카운트다운 (「게임 시작 처리」). 지금은 모두 들어오면 바로 시작한다. 생기면 `MatchFlow.StartPlay`를 카운트다운이 끝났을 때 부른다
 - 시간이 끝난 뒤 이동과 공격 막기. 결과는 0초의 점수로 정해져서 그 뒤에 칠해도 바뀌지 않는다
 - 0초에 아직 퍼지고 있는 얼룩은 점수에 들어가지 않는다
