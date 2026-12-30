@@ -27,6 +27,13 @@ Shader "Hidden/Paint/Surface"
             float4 _Paint_TexelSize;
             float _PaintOutlineWidth; // m
 
+            // 벽처럼 보이는 모양과 칠한 판이 다를 때 쓴다. PaintProjection.cs가 넣는다.
+            float _ProjectMode; // 0: 안 씀, 1: 상자, 2: 둥근 것
+            float4x4 _ProjectMatrix; // 월드 → 판
+            float4 _ProjectMin; // xyz: 판의 왼쪽 아래 (둥근 것은 가운데 아래), w: 비추는 거리 (m)
+            float4 _ProjectMax; // xyz: 오른쪽 위 (둥근 것은 x가 반지름, y가 높이만큼 크다)
+            float4 _ProjectFaces[5]; // +x, -x, +z, -z, 위. 텍스처에서 차지하는 자리
+
             struct Attributes
             {
                 float3 positionOS : POSITION;
@@ -50,6 +57,33 @@ Shader "Hidden/Paint/Surface"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.uv = input.uv;
                 return output;
+            }
+
+            // 보이는 점을 판에 곧게 비춰 텍스처 자리를 찾는다. 비출 곳이 없으면 isInside가 false다.
+            float2 Project(float3 positionWS, float3 normalWS, out bool isInside)
+            {
+                float3 position = mul(_ProjectMatrix, float4(positionWS, 1.0)).xyz;
+                float3 normal = mul((float3x3)_ProjectMatrix, normalWS);
+                float3 size = _ProjectMax.xyz - _ProjectMin.xyz;
+                float3 from = position - _ProjectMin.xyz;
+                float reach = _ProjectMin.w;
+                if (_ProjectMode > 1.5)
+                {
+                    isInside = normal.y < 0.8 && from.y > 0.0 && from.y < size.y && length(from.xz) < size.x + reach;
+                    return float2(atan2(from.x, from.z) / (2.0 * PI) + 0.5, from.y / size.y);
+                }
+
+                float3 at = from / size;
+                int face = normal.y > 0.7 ? 4 : abs(normal.x) > abs(normal.z) ? (normal.x > 0.0 ? 0 : 1) : (normal.z > 0.0 ? 2 : 3);
+                float2 side = face == 4 ? at.xz : face < 2 ? at.zy : at.xy;
+                // 면에서 바깥으로 나온 거리. 안쪽은 상자 가운데까지 비춘다.
+                float outside = face == 4 ? position.y - _ProjectMax.y
+                    : face == 0 ? position.x - _ProjectMax.x : face == 1 ? -from.x
+                    : face == 2 ? position.z - _ProjectMax.z : -from.z;
+                float depth = face == 4 ? reach : max(reach, (face < 2 ? size.x : size.z) * 0.5);
+                float4 rect = _ProjectFaces[face];
+                isInside = rect.w > 0.0 && outside < reach && outside > -depth && all(side >= 0.0) && all(side <= 1.0);
+                return rect.xy + rect.zw * side;
             }
 
             half4 LoadPaint(int2 pixel)
@@ -135,12 +169,14 @@ Shader "Hidden/Paint/Surface"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                bool isInside = true;
+                if (_ProjectMode > 0.5) input.uv = Project(input.positionWS, normalize(input.normalWS), isInside);
                 half4 paint = SamplePaint(input.uv);
                 // clip 전에 구해야 미분값이 깨지지 않는다.
                 float3 dpx = ddx(input.positionWS), dpy = ddy(input.positionWS);
                 float2 duvx = ddx(input.uv), duvy = ddy(input.uv);
                 float blur = max(fwidth(paint.a), 0.02);
-                clip(paint.a - 0.02);
+                clip(isInside ? paint.a - 0.02 : -1.0);
 
                 float3 normal = normalize(input.normalWS);
                 float2 texel = _Paint_TexelSize.xy * 1.5;

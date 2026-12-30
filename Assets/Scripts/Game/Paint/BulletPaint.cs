@@ -2,10 +2,10 @@ using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
-/// 총알(Bullet)이 끝난 자리에 페인트를 터뜨린다. PlayerAttack이 호스트에서만 알려 주므로, 지금은 호스트 화면에만 칠해진다.
+/// 총알(Bullet)이 끝난 자리에 페인트를 터뜨린다. 칠할 곳은 호스트가 정하고, 그 정보를 받은 모든 PC가 똑같이 그린다.
 /// 페인트를 쓰는 씬에 하나만 둔다.
 /// </summary>
-public class BulletPaint : MonoBehaviour
+public class BulletPaint : NetworkBehaviour
 {
     private const float ProbeDistance = 0.6f; // m. 총알이 멈춘 자리에서 벽이나 바닥을 찾는 거리. 총알 반지름보다 길어야 한다
     private const int WallDirections = 16; // 개. 둘레에서 벽을 찾아보는 방향
@@ -21,6 +21,7 @@ public class BulletPaint : MonoBehaviour
     private void OnDisable() => PlayerAttack.OnPaintRequested -= Paint;
 
     // position은 총알 가운데이거나, 맞은 사람의 발밑이다. radius는 칠할 반지름(m)이다.
+    // PlayerAttack이 호스트에서만 부른다.
     private void Paint(int playerNumber, Vector3 position, float radius, bool hitWall)
     {
         // 번호를 아직 못 받은 사람은 칠하지 않는다.
@@ -30,10 +31,14 @@ public class BulletPaint : MonoBehaviour
         PaintSettings settings = _manager.Settings;
         // 보통 속도로 맞은 것으로 터뜨려야 칠하는 반지름이 캐릭터 능력치와 같다.
         Vector3 velocity = GetDirection(playerNumber, position, surface.normal) * settings.Splash.ReferenceSpeed;
-        _manager.Splat(new PaintHit(surface.point, surface.normal, velocity, radius / settings.Splash.Radius,
-            _manager.GetPlayerColor(playerNumber), (byte)playerNumber, Random.Range(1, int.MaxValue),
-            PaintManager.IsPaintable(surface.collider)));
+        SplatRpc(surface.point, surface.normal, velocity, radius / settings.Splash.Radius, (byte)playerNumber,
+            Random.Range(1, int.MaxValue), PaintManager.IsPaintable(surface.collider));
     }
+
+    // 색은 보내지 않고 각 PC가 번호로 찾는다. 순서가 바뀌면 덧칠한 색이 달라지므로, 순서가 지켜지는 기본 방식(Reliable)으로 보낸다.
+    [Rpc(SendTo.Everyone)]
+    private void SplatRpc(Vector3 position, Vector3 normal, Vector3 velocity, float size, byte playerNumber, int seed, bool isPaintable) =>
+        _manager.Splat(new PaintHit(position, normal, velocity, size, _manager.GetPlayerColor(playerNumber), playerNumber, seed, isPaintable));
 
     // 벽에 맞았으면 둘레에서 먼저 찾는다. 바닥이 더 가까워도 벽을 칠해야 벽에 쏜 총알이 점수가 되지 않는다.
     private bool TryFindSurface(Vector3 position, bool hitWall, out RaycastHit nearest)
