@@ -70,7 +70,12 @@ public class MatchFlow : MonoBehaviour
         while (RoomService.IsInRoom && HasAnyNumber(timedOutClients)) yield return null;
         if (!RoomService.IsInRoom) yield break;
 
-        if (TryReturnToRoom()) yield break;
+        // 화면을 보여 주기 직전에 인원을 확인해야, 모자랄 때 가린 채로 돌아간다.
+        yield return LoadingScreen.Instance.WaitMinShowTimeRoutine();
+        if (!RoomService.IsInRoom || TryReturnToRoom()) yield break;
+
+        yield return LoadingScreen.Instance.RevealGameRoutine();
+        if (!RoomService.IsInRoom) yield break;
 
         _timer.StartCountdown();
         while (_timer.CountdownTime > 0f) yield return null;
