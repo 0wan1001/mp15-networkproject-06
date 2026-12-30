@@ -26,8 +26,8 @@ public class RoomSlots : NetworkBehaviour
 
     private readonly NetworkList<RoomSlot> _slots = new();
 
-    // 호스트만 쓴다. 닉네임은 받았지만 아직 칸을 못 준 사람 (접속 ID, 닉네임)
-    private readonly Dictionary<ulong, FixedString64Bytes> _waitingNicknames = new();
+    // 호스트만 쓴다. 닉네임과 계정 ID는 받았지만 아직 칸을 못 준 사람 (접속 ID, 닉네임과 계정 ID)
+    private readonly Dictionary<ulong, (FixedString64Bytes Nickname, FixedString64Bytes UserId)> _waitingPlayers = new();
 
     private PlayerNumbers _numbers;
     private bool _isStarting;
@@ -79,7 +79,8 @@ public class RoomSlots : NetworkBehaviour
             NetworkManager.SceneManager.OnLoadEventCompleted += HandleLoadCompleted;
         }
 
-        RegisterRpc(PlayerAccount.Nickname);
+        // 로그인하지 않았으면 계정 ID가 null이다. 네트워크로는 빈 글자로 보낸다.
+        RegisterRpc(PlayerAccount.Nickname, PlayerAccount.UserId ?? string.Empty);
         OnChanged?.Invoke();
     }
 
@@ -349,15 +350,15 @@ public class RoomSlots : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-    private void RegisterRpc(FixedString64Bytes nickname, RpcParams rpcParams = default)
+    private void RegisterRpc(FixedString64Bytes nickname, FixedString64Bytes userId, RpcParams rpcParams = default)
     {
-        _waitingNicknames[rpcParams.Receive.SenderClientId] = nickname;
+        _waitingPlayers[rpcParams.Receive.SenderClientId] = (nickname, userId);
         AddWaitingSlots();
     }
 
     private void HandleNumberAssigned(ulong clientId, int number) => AddWaitingSlots();
 
-    // 닉네임, 플레이어 번호, 방 정보가 오는 순서는 정해져 있지 않다. 셋이 다 모인 사람에게만 칸을 준다.
+    // 닉네임과 계정 ID, 플레이어 번호, 방 정보가 오는 순서는 정해져 있지 않다. 셋이 다 모인 사람에게만 칸을 준다.
     private void AddWaitingSlots()
     {
         // 설정을 저장하는 중에 들어온 사람은 모드가 정해진 뒤에 팀을 받는다. ChangeSettingsAsync가 다시 부른다.
@@ -367,13 +368,14 @@ public class RoomSlots : NetworkBehaviour
         for (int number = 1; number <= PlayerNumbers.MaxPlayers; number++)
         {
             if (TryGetSlot(number, out _) || !_numbers.TryGetClientId(number, out ulong clientId)) continue;
-            if (!_waitingNicknames.Remove(clientId, out FixedString64Bytes nickname)) continue;
+            if (!_waitingPlayers.Remove(clientId, out (FixedString64Bytes Nickname, FixedString64Bytes UserId) player)) continue;
 
             int team = isTeamMode ? PickTeam() : NoTeam;
             _slots.Add(new RoomSlot
             {
                 Number = number,
-                Nickname = nickname,
+                Nickname = player.Nickname,
+                UserId = player.UserId,
                 Team = team,
                 ColorIndex = PickColorIndex(team),
             });
@@ -419,7 +421,7 @@ public class RoomSlots : NetworkBehaviour
 
     private void RemoveSlot(ulong clientId, int number)
     {
-        _waitingNicknames.Remove(clientId);
+        _waitingPlayers.Remove(clientId);
         for (int i = 0; i < _slots.Count; i++)
         {
             if (_slots[i].Number != number) continue;
