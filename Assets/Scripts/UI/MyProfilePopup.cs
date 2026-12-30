@@ -126,9 +126,15 @@ public class MyProfilePopup : MonoBehaviour
     // Firebase 예외는 PlayerProfile이 결과 값으로 바꿔 주므로 여기서 다시 잡지 않는다.
     private async void Save()
     {
-        if (!PlayerAccount.IsNicknameValid(_nicknameInput.text))
+        AccountResult nicknameResult = PlayerAccount.CheckNickname(_nicknameInput.text);
+        if (nicknameResult != AccountResult.Success)
         {
-            _noticePopup.Open("저장 실패", PlayerAccount.GetMessage(AccountResult.InvalidNickname));
+            _noticePopup.Open("저장 실패", PlayerAccount.GetMessage(nicknameResult));
+            return;
+        }
+        if (BannedWords.IsIn(_introInput.text))
+        {
+            _noticePopup.Open("저장 실패", "소개글에 쓸 수 없는 말이\n들어 있어요");
             return;
         }
 

@@ -3,10 +3,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 금지어를 *로 가린다. 목록은 Assets/Resources/BannedWords.txt에 있고, 적는 방법은 그 파일 맨 위에 있다.
+/// 금지어를 찾거나 *로 가린다. 채팅은 가리고, 닉네임과 방 제목과 소개글은 쓰지 못하게 막는다.
+/// 목록은 Assets/Resources/BannedWords.txt에 있고, 적는 방법은 그 파일 맨 위에 있다.
 /// </summary>
 public static class BannedWords
 {
+    /// <summary>방 제목에 금지어가 있을 때 보여 주는 글</summary>
+    public const string TitleMessage = "방 제목에 쓸 수 없는 말이 들어 있어요";
+
     private const string FileName = "BannedWords";
     private const char CommentMark = '#';
     private const char WholeWordMark = '=';
@@ -35,6 +39,9 @@ public static class BannedWords
             if (word.Length > 0) list.Add(word);
         }
     }
+
+    /// <summary>금지어가 들어 있으면 true</summary>
+    public static bool IsIn(string text) => Mask(text) != text;
 
     /// <summary>금지어를 글자 수만큼 *로 바꾼다. 글의 길이는 그대로다. RoomChat.Clean이 부른다.</summary>
     public static string Mask(string text)

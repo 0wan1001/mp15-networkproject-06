@@ -119,6 +119,12 @@ public class RoomSettingsUI : MonoBehaviour
     // 접속 예외는 RoomService가 false로 바꿔 주므로 여기서 다시 잡지 않는다.
     private async void Save()
     {
+        if (BannedWords.IsIn(_titleInput.text))
+        {
+            _messageText.text = BannedWords.TitleMessage;
+            return;
+        }
+
         _popup.interactable = false;
         _messageText.text = "저장하는 중...";
 
