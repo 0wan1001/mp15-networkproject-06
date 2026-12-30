@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>환경 설정 값 한 벌. 설정창이 화면에 보이는 값과 저장된 값을 비교할 때도 쓴다.</summary>
@@ -24,7 +25,7 @@ public struct UserSettingsData
 
 /// <summary>
 /// 환경 설정을 이 PC에 저장하고 읽는다. 다른 사람과 맞추지 않는다. SettingsPopup이 부른다.
-/// 볼륨과 마우스 감도는 아직 저장만 한다. 소리와 조준을 만드는 쪽이 Load로 읽어서 쓴다.
+/// 볼륨은 SoundPlayer가 쓴다. 마우스 감도는 아직 저장만 한다. 조준을 만드는 쪽이 Load로 읽어서 쓴다.
 /// </summary>
 public static class UserSettings
 {
@@ -35,6 +36,9 @@ public static class UserSettings
     private const string HeightKey = "Settings.Height";
     private const string FullScreenKey = "Settings.FullScreen";
     private const string SensitivityKey = "Settings.Sensitivity";
+
+    /// <summary>설정을 저장했을 때. 저장한 값을 준다.</summary>
+    public static event Action<UserSettingsData> OnSaved;
 
     /// <summary>처음 값. 해상도는 모니터 크기다.</summary>
     public static UserSettingsData Default => new()
@@ -73,6 +77,7 @@ public static class UserSettings
         PlayerPrefs.SetInt(FullScreenKey, settings.IsFullScreen ? 1 : 0);
         PlayerPrefs.SetInt(SensitivityKey, settings.Sensitivity);
         PlayerPrefs.Save();
+        OnSaved?.Invoke(settings);
 
         // 화면 항목을 안 바꿨으면 건드리지 않는다. Alt+Enter로 바꾼 화면 모드가 볼륨만 적용해도 되돌아가기 때문이다.
         if (settings.Resolution == old.Resolution && settings.IsFullScreen == old.IsFullScreen) return;
