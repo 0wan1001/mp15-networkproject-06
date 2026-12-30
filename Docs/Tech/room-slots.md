@@ -14,6 +14,8 @@
 | `UI/RoomSlotLayout` | 카드 4장의 순서와 크기. `UI_Room_Slots`에 붙는다. 자리(개인전 `UI_Room_Place1~4`, 팀전 `UI_Room_TeamPlace1~4`)의 위치와 크기를 카드에 쓴다 |
 | `UI/RoomTeamUI` | 팀 줄과 [이 팀으로 옮기기] 버튼(`UI_Room_Teams`). 팀전에서만 보인다 |
 | `UI/RoomColorUI` | 페인트 색 10개 버튼(`UI_Room_Colors`). 쓰는 색은 체크, 남이 쓰는 색은 X |
+| `UI/RoomCharacterInfoUI` | 내가 고른 캐릭터의 능력치와 스킬(`UI_Room_CharacterInfo`). 내 화면에만 보인다 |
+| `Room/CharacterInfoData` | 능력치 칸 수(1~5), 스킬 그림, 이름, 설명. 에셋은 `Assets/Data/CharacterInfo`. 화면에만 쓰고 실제 수치는 `Assets/Data/Characters/`에 있다. 기획서 `06`이 바뀌면 둘 다 고친다 |
 | `UI/RoomReadyUI` | `Room` 씬의 준비 / 시작 버튼과 안내 글자(`UI_Room_Ready`). 참가자는 준비, 방장은 시작 |
 | `Room/RoomCharacterStage` | 카드에 보일 3D 캐릭터를 세우는 무대. 화면 밖(`Room` 씬의 `CharacterStage`)에 있고, 전용 카메라가 네 자리를 `UI_Room_Characters` 한 장에 찍는다. 카드는 그중 자기 자리만 보여 준다 |
 
@@ -49,4 +51,5 @@ if (slots != null && slots.TryGetSlot(number, out RoomSlot slot))   // number는
 - 색은 번호로 보낸다. `PaintColors` 에셋의 색 순서를 바꾸면 처음 받는 색도 바뀐다.
 
 ## 아직 없는 것
+- 스킬 그림. 지금은 네 캐릭터 모두 번개 아이콘이다. 생기면 `CharacterInfo` 에셋에 넣는다
 - 고른 캐릭터로 게임 시작하기. 지금은 모두 블레이즈로 나온다
