@@ -85,6 +85,9 @@ public static class RoomService
     /// <summary>방 정보를 읽을 수 있게 되었을 때와 바뀌었을 때</summary>
     public static event Action OnRoomChanged;
 
+    /// <summary>내가 누르지 않았는데 로비로 가게 될 때 로딩창에 띄우는 글</summary>
+    public const string LobbyMoveMessage = "로비로 이동하는 중";
+
     /// <summary>만들기, 입장, 나가기, 입장 막기를 처리하는 중인지. 그동안 버튼을 잠근다.</summary>
     public static bool IsBusy { get; private set; }
 
@@ -192,6 +195,8 @@ public static class RoomService
         // 저장하는 동안 다시 눌러도 한 번만 나간다.
         IsBusy = true;
         LoadingScreenUI.Instance.CoverUntilLobby("게임에서 나가는 중");
+        // 방장이 나가면 모두 로비로 가야 하므로 같이 가린다. 접속이 이미 끊겼으면 보낼 수 없다.
+        if (LoadingScreen.Instance != null) LoadingScreen.Instance.NotifyHostLeaving();
         // 저장이 바로 끝나도 안내를 읽을 시간은 준다.
         await Task.WhenAll(PlayerRecord.LoseMatchAsync(), LoadingScreenUI.Instance.WaitLeaveShownAsync());
         IsBusy = false;
@@ -234,7 +239,7 @@ public static class RoomService
         _lostReason = HasHostLeft() ? RoomLostReason.HostLeft : RoomLostReason.Disconnected;
         // 방장 때문에 끝난 판은 참가자에게 기록하지 않는다. 방장이 끊긴 판은 표시를 남겨 패배가 되게 한다.
         if (!_session.IsHost) PlayerRecord.CancelMatch();
-        LoadingScreenUI.Instance.CoverUntilLobby("로비로 이동하는 중");
+        LoadingScreenUI.Instance.CoverUntilLobby(LobbyMoveMessage);
         // 기다리는 동안 나가기를 눌러도 한 번만 나간다.
         IsBusy = true;
         await LoadingScreenUI.Instance.WaitLeaveShownAsync();

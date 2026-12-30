@@ -60,6 +60,7 @@ public class LoadingScreenUI : MonoBehaviour
     private bool _isCovered;
     private bool _hasPicture;
     private bool _isLeaving;
+    private float _leaveShownTime; // 나가는 화면이 다 뜬 채로 지난 시간 (초)
 
     /// <summary>게임 내내 하나만 있다. NetworkManager가 없는 테스트 씬에서는 null이다.</summary>
     public static LoadingScreenUI Instance { get; private set; }
@@ -95,6 +96,8 @@ public class LoadingScreenUI : MonoBehaviour
     {
         if (!_isCovered && SceneManager.GetActiveScene().name != SceneFlow.Game) return;
 
+        // 방장이 나간다는 신호를 받은 뒤 접속이 끊기면 두 번 불린다. 이미 보여 준 시간은 그대로 센다.
+        if (!_isLeaving) _leaveShownTime = 0f;
         _isLeaving = true;
         Show(true, message);
     }
@@ -102,10 +105,7 @@ public class LoadingScreenUI : MonoBehaviour
     /// <summary>나가는 화면이 다 뜨고 읽을 시간이 지날 때까지 기다린다. 나가는 화면을 띄우지 않았으면 바로 끝난다.</summary>
     public async Task WaitLeaveShownAsync()
     {
-        while (_isLeaving && _picture.alpha < 1f) await Task.Yield();
-
-        float endTime = Time.unscaledTime + _leaveHoldTime;
-        while (_isLeaving && Time.unscaledTime < endTime) await Task.Yield();
+        while (_isLeaving && _leaveShownTime < _leaveHoldTime) await Task.Yield();
     }
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -135,6 +135,8 @@ public class LoadingScreenUI : MonoBehaviour
         {
             _picture.alpha = Mathf.MoveTowards(_picture.alpha, _hasPicture ? 1f : 0f, step);
         }
+
+        if (_isLeaving && _picture.alpha >= 1f) _leaveShownTime += Time.unscaledDeltaTime;
 
         _spinner.Rotate(0f, 0f, -_spinSpeed * Time.unscaledDeltaTime);
 

@@ -55,6 +55,12 @@ public class LoadingScreen : NetworkBehaviour
         yield return new WaitForSecondsRealtime(LoadingScreenUI.Instance.FadeDuration);
     }
 
+    /// <summary>방장이 게임에서 나가기 시작하면 참가자들의 화면도 함께 가린다. RoomService가 부른다. 참가자가 부르면 아무것도 하지 않는다.</summary>
+    public void NotifyHostLeaving()
+    {
+        if (IsServer) HostLeavingRpc();
+    }
+
     private IEnumerator CoverAndLoadRoutine(string sceneName)
     {
         _isMoving = true;
@@ -76,6 +82,9 @@ public class LoadingScreen : NetworkBehaviour
 
     [Rpc(SendTo.ClientsAndHost)]
     private void CoverRpc(bool isGame) => LoadingScreenUI.Instance.Cover(isGame);
+
+    [Rpc(SendTo.NotServer)]
+    private void HostLeavingRpc() => LoadingScreenUI.Instance.CoverUntilLobby(RoomService.LobbyMoveMessage);
 
     [Rpc(SendTo.ClientsAndHost)]
     private void RevealRpc() => LoadingScreenUI.Instance.Reveal();
