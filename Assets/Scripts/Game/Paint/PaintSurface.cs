@@ -5,6 +5,7 @@ using UnityEngine.Rendering;
 /// <summary>
 /// 칠할 수 있는 표면. 바닥, 벽, 경사면처럼 움직이지 않는 메시에 붙인다. 이 컴포넌트가 없으면 칠해지지 않는다.
 /// 메시에는 겹치지 않는 두 번째 UV(모델 설정의 Generate Lightmap UVs)와 Read/Write가 필요하다.
+/// 맵의 벽과 장애물은 PaintWall이 게임 중에 붙인다.
 /// </summary>
 [RequireComponent(typeof(MeshFilter), typeof(Collider))]
 public class PaintSurface : MonoBehaviour
@@ -42,6 +43,7 @@ public class PaintSurface : MonoBehaviour
     private int _textureSize;
     private MaterialPropertyBlock _properties;
     private RenderParams _renderParams;
+    private PaintProjection _projection; // 칠을 다른 모양 위에 비출 때만 있다
 
     /// <summary>표면이 있는 영역 (월드)</summary>
     public Bounds Bounds { get; private set; }
@@ -51,6 +53,13 @@ public class PaintSurface : MonoBehaviour
 
     /// <summary>판정 칸 수</summary>
     public int CellCount => _cells.Length;
+
+    /// <summary>칠을 보이는 모양 위에 비추게 한다. PaintWall이 Register 전에 부른다.</summary>
+    public void SetProjection(PaintProjection projection)
+    {
+        _projection = projection;
+        GetComponent<MeshFilter>().sharedMesh = projection.Mesh;
+    }
 
     /// <summary>준비한다. PaintManager가 시작할 때 부른다. 쓸 수 없는 메시면 false.</summary>
     public bool Initialize(PaintSettings.OptimizationSettings settings, Material material)
@@ -64,7 +73,9 @@ public class PaintSurface : MonoBehaviour
 
         Bounds = GetComponent<Collider>().bounds;
         float area = CreateCells();
-        int size = Mathf.NextPowerOfTwo(Mathf.CeilToInt(Mathf.Sqrt(area / UvFill) * settings.TexelsPerMeter));
+        // 벽은 긴 면을 한 줄에 펼쳐서 넓이가 아니라 길이로 정한다.
+        float length = _projection != null ? _projection.Length : Mathf.Sqrt(area / UvFill);
+        int size = Mathf.NextPowerOfTwo(Mathf.CeilToInt(length * settings.TexelsPerMeter));
         _textureSize = Mathf.Clamp(size, 64, settings.MaxTextureSize);
         _properties = new MaterialPropertyBlock();
         _renderParams = new RenderParams(material)
@@ -73,10 +84,15 @@ public class PaintSurface : MonoBehaviour
             receiveShadows = true,
             layer = gameObject.layer,
         };
+        if (_projection != null) _projection.SetProperties(_renderParams.matProps, transform);
         return true;
     }
 
-    private void OnDestroy() => ReleaseTexture();
+    private void OnDestroy()
+    {
+        ReleaseTexture();
+        if (_projection != null) Destroy(_projection.Mesh);
+    }
 
     /// <summary>이번 프레임에 칠할 모양을 넣는다.</summary>
     public void AddStroke(in PaintStroke stroke) => _strokes.Add(stroke);
@@ -155,6 +171,11 @@ public class PaintSurface : MonoBehaviour
     public void Draw()
     {
         if (_texture == null) return;
+        if (_projection != null)
+        {
+            _projection.Draw(_renderParams);
+            return;
+        }
         for (int submesh = 0; submesh < _mesh.subMeshCount; submesh++)
         {
             Graphics.RenderMesh(_renderParams, _mesh, submesh, transform.localToWorldMatrix);
