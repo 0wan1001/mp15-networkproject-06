@@ -11,6 +11,7 @@ public class PaintSurface : MonoBehaviour
 {
     private const int MaxStrokesPerDraw = 48; // PaintStamp.shader와 같아야 한다
     private const float CellSize = 0.25f; // m. 판정 칸 크기. 08-페인트-명세.md
+    private const float MaxCellEdge = 0.36f; // m. 칸으로 나눈 삼각형의 가장 긴 변. 0.25m 칸의 대각선 길이다
     private const float ChunkSize = 2f; // m. 칸을 빨리 찾기 위해 묶는 크기
     private const float UvFill = 0.6f; // 펼친 UV가 텍스처를 채우는 비율 어림값
 
@@ -281,44 +282,45 @@ public class PaintSurface : MonoBehaviour
             if (area < 1e-6f) continue;
             total += area;
 
-            // 삼각형을 작은 삼각형으로 나누고 가운데마다 칸을 둔다.
-            int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Max(ab.magnitude, ac.magnitude, (ac - ab).magnitude) / CellSize));
-            float cellArea = area / (steps * steps);
-            Vector2 uvA = uvs[triangles[i]];
-            Vector2 uvAb = uvs[triangles[i + 1]] - uvA;
-            Vector2 uvAc = uvs[triangles[i + 2]] - uvA;
-            Vector2 uvSize = Vector2.Max(Abs(uvAb), Vector2.Max(Abs(uvAc), Abs(uvAc - uvAb))) / steps;
-            for (int u = 0; u < steps; u++)
-            for (int v = 0; v < steps - u; v++)
-            {
-                AddCell((u + 1f / 3f) / steps, (v + 1f / 3f) / steps);
-                if (v < steps - u - 1) AddCell((u + 2f / 3f) / steps, (v + 2f / 3f) / steps);
-            }
-
-            void AddCell(float alongB, float alongC)
-            {
-                Vector3 position = a + ab * alongB + ac * alongC;
-                Vector3Int key = GetChunk(position);
-                if (!_chunks.TryGetValue(key, out List<int> chunk)) _chunks[key] = chunk = new List<int>();
-                chunk.Add(cells.Count);
-                cells.Add(new Cell
-                {
-                    Position = position, Normal = cross.normalized, Area = cellArea,
-                });
-
-                Vector2 uv = uvA + uvAb * alongB + uvAc * alongC;
-                if (!_chunkUvs.TryGetValue(key, out Vector4 range)) range = new Vector4(1f, 1f, 0f, 0f);
-                _chunkUvs[key] = new Vector4(Mathf.Min(range.x, uv.x - uvSize.x), Mathf.Min(range.y, uv.y - uvSize.y),
-                    Mathf.Max(range.z, uv.x + uvSize.x), Mathf.Max(range.w, uv.y + uvSize.y));
-            }
+            Vector3 normal = cross.normalized;
+            Split(a, a + ab, a + ac, uvs[triangles[i]], uvs[triangles[i + 1]], uvs[triangles[i + 2]], normal, cells);
         }
         _cells = cells.ToArray();
         return total;
     }
 
-    private static Vector3Int GetChunk(Vector3 position) => Vector3Int.FloorToInt(position / ChunkSize);
+    // 삼각형을 가장 긴 변에서 반으로 계속 나눠, 충분히 작아지면 칸으로 넣는다. 길고 얇은 삼각형도 칸이 넓이만큼만 생긴다.
+    private void Split(Vector3 a, Vector3 b, Vector3 c, Vector2 uvA, Vector2 uvB, Vector2 uvC, Vector3 normal, List<Cell> cells)
+    {
+        float ab = (b - a).sqrMagnitude;
+        float bc = (c - b).sqrMagnitude;
+        float ca = (a - c).sqrMagnitude;
+        // 가장 긴 변이 a-b가 되게 돌린다.
+        if (bc > ab && bc >= ca) (a, b, c, uvA, uvB, uvC, ab) = (b, c, a, uvB, uvC, uvA, bc);
+        else if (ca > ab) (a, b, c, uvA, uvB, uvC, ab) = (c, a, b, uvC, uvA, uvB, ca);
 
-    private static Vector2 Abs(Vector2 value) => new(Mathf.Abs(value.x), Mathf.Abs(value.y));
+        if (ab > MaxCellEdge * MaxCellEdge)
+        {
+            Vector3 middle = (a + b) * 0.5f;
+            Vector2 uvMiddle = (uvA + uvB) * 0.5f;
+            Split(a, middle, c, uvA, uvMiddle, uvC, normal, cells);
+            Split(middle, b, c, uvMiddle, uvB, uvC, normal, cells);
+            return;
+        }
+
+        Vector3 position = (a + b + c) / 3f;
+        Vector3Int key = GetChunk(position);
+        if (!_chunks.TryGetValue(key, out List<int> chunk)) _chunks[key] = chunk = new List<int>();
+        chunk.Add(cells.Count);
+        cells.Add(new Cell { Position = position, Normal = normal, Area = Vector3.Cross(b - a, c - a).magnitude * 0.5f });
+
+        if (!_chunkUvs.TryGetValue(key, out Vector4 range)) range = new Vector4(1f, 1f, 0f, 0f);
+        Vector2 min = Vector2.Min(uvA, Vector2.Min(uvB, uvC));
+        Vector2 max = Vector2.Max(uvA, Vector2.Max(uvB, uvC));
+        _chunkUvs[key] = new Vector4(Mathf.Min(range.x, min.x), Mathf.Min(range.y, min.y), Mathf.Max(range.z, max.x), Mathf.Max(range.w, max.y));
+    }
+
+    private static Vector3Int GetChunk(Vector3 position) => Vector3Int.FloorToInt(position / ChunkSize);
 
     private static void Pack(in PaintStroke stroke, int i)
     {

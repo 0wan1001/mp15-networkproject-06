@@ -31,27 +31,28 @@ public class BulletPaint : MonoBehaviour
         // 보통 속도로 맞은 것으로 터뜨려야 칠하는 반지름이 캐릭터 능력치와 같다.
         Vector3 velocity = GetDirection(playerNumber, position, surface.normal) * settings.Splash.ReferenceSpeed;
         _manager.Splat(new PaintHit(surface.point, surface.normal, velocity, radius / settings.Splash.Radius,
-            settings.Colors[playerNumber - 1], (byte)playerNumber, Random.Range(1, int.MaxValue),
+            _manager.GetPlayerColor(playerNumber), (byte)playerNumber, Random.Range(1, int.MaxValue),
             PaintManager.IsPaintable(surface.collider)));
     }
 
-    // 벽에 맞았으면 둘레에서도 찾고, 아니면 아래만 찾는다.
+    // 벽에 맞았으면 둘레에서 먼저 찾는다. 바닥이 더 가까워도 벽을 칠해야 벽에 쏜 총알이 점수가 되지 않는다.
     private bool TryFindSurface(Vector3 position, bool hitWall, out RaycastHit nearest)
     {
-        // 발밑 위치는 바닥 높이라서 조금 위에서 내려다본다. 벽에 맞은 총알은 이미 떠 있다.
-        Vector3 start = hitWall ? position : position + Vector3.up * (ProbeDistance * 0.5f);
-        bool isFound = TryFindNearest(start, Vector3.down, ProbeDistance, out nearest);
-        if (!hitWall) return isFound;
-
-        for (int i = 0; i < WallDirections; i++)
+        nearest = default;
+        bool isFound = false;
+        for (int i = 0; hitWall && i < WallDirections; i++)
         {
             Vector3 direction = Quaternion.Euler(0f, 360f * i / WallDirections, 0f) * Vector3.forward;
             float distance = isFound ? nearest.distance : ProbeDistance;
-            if (!TryFindNearest(start, direction, distance, out RaycastHit hit)) continue;
+            if (!TryFindNearest(position, direction, distance, out RaycastHit hit)) continue;
             nearest = hit;
             isFound = true;
         }
-        return isFound;
+        if (isFound) return true;
+
+        // 발밑 위치는 바닥 높이라서 조금 위에서 내려다본다. 벽에 맞은 총알은 이미 떠 있다.
+        Vector3 start = hitWall ? position : position + Vector3.up * (ProbeDistance * 0.5f);
+        return TryFindNearest(start, Vector3.down, ProbeDistance, out nearest);
     }
 
     private bool TryFindNearest(Vector3 start, Vector3 direction, float distance, out RaycastHit nearest)

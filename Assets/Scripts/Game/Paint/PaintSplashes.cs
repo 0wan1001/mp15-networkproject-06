@@ -30,8 +30,9 @@ public class PaintSplashes
 
     /// <summary>
     /// 터뜨린다. radius는 칠하는 반지름(m), strength는 부딪힌 세기(1이 보통)다. isVisible이 false면 칠하기만 한다.
+    /// isDroplet은 작은 방울 자국인지다. 점수에 넣지 않는다.
     /// </summary>
-    public void Add(in PaintHit hit, float radius, float strength, bool isVisible)
+    public void Add(in PaintHit hit, float radius, float strength, bool isVisible, bool isDroplet)
     {
         PaintSettings.SplashSettings settings = _manager.Settings.Splash;
         var random = new PaintRandom(hit.Seed);
@@ -76,6 +77,7 @@ public class PaintSplashes
             HasOverhang = hasOverhang,
             OverhangSpeed = Mathf.Max(-Vector3.Dot(hit.Velocity, hit.Normal), 0f) * settings.OverhangSpeed,
             IsVisible = isVisible,
+            IsDroplet = isDroplet,
             Matrix = Matrix4x4.TRS(stroke.Center + hit.Normal * 0.005f, Quaternion.LookRotation(forward, hit.Normal), Vector3.one),
             Duration = settings.Duration * random.Range(0.88f, 1.15f),
             CrownHeight = stroke.Radius * settings.CrownHeight * strength * Mathf.Lerp(settings.WallCrown, 1f, hit.Normal.y),
@@ -105,6 +107,7 @@ public class PaintSplashes
                 if (spread >= 1f && !splash.IsSpread || isFinished && !splash.IsSpread)
                 {
                     _manager.Claim(splash.Stroke);
+                    if (!splash.IsDroplet) _manager.FinishSpread(splash.Stroke);
                     splash.IsSpread = true;
                 }
             }
@@ -265,6 +268,7 @@ public class PaintSplashes
         public float Lean; // 앞쪽이 더 높아지는 정도
         public float Size; // m. 부딪힌 덩어리 반지름
         public bool IsVisible;
+        public bool IsDroplet;
         public bool IsSpread;
         public bool HasOverhang;
         public bool IsBroken;
