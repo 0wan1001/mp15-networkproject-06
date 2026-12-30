@@ -13,10 +13,12 @@ using UnityEngine.SceneManagement;
 [RequireComponent(typeof(PlayerNumbers))]
 public class RoomSlots : NetworkBehaviour
 {
+    /// <summary>한 팀의 최대 인원 (명)</summary>
+    public const int TeamSize = 2;
+
     private const int NoTeam = 0; // 개인전
     private const int FirstTeam = 1;
     private const int SecondTeam = 2;
-    private const int TeamSize = 2; // 명
     private const int MinPlayers = 2; // 명. 개인전 최소 인원
 
     [Tooltip("페인트 색 목록")]
@@ -111,6 +113,20 @@ public class RoomSlots : NetworkBehaviour
     /// <summary>내 캐릭터를 바꿔 달라고 호스트에게 요청한다. 받아들여지면 OnChanged로 알린다.</summary>
     public void RequestCharacter(CharacterType character) => ChangeCharacterRpc(character);
 
+    /// <summary>상대 팀으로 옮겨 달라고 호스트에게 요청한다. 팀전에서만 쓴다. 받아들여지면 OnChanged로 알린다.</summary>
+    public void RequestTeamChange() => ChangeTeamRpc();
+
+    /// <summary>팀의 인원 (명)</summary>
+    public int GetTeamCount(int team)
+    {
+        int count = 0;
+        foreach (RoomSlot slot in _slots)
+        {
+            if (slot.Team == team) count++;
+        }
+        return count;
+    }
+
     /// <summary>준비하거나 준비를 푼다고 호스트에게 요청한다. 방장은 준비하지 않는다. 받아들여지면 OnChanged로 알린다.</summary>
     public void RequestReady(bool isReady) => SetReadyRpc(isReady);
 
@@ -154,6 +170,27 @@ public class RoomSlots : NetworkBehaviour
             if (slot.IsReady) return;
 
             slot.Character = character;
+            _slots[i] = slot;
+            return;
+        }
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    private void ChangeTeamRpc(RpcParams rpcParams = default)
+    {
+        int number = _numbers.GetNumber(rpcParams.Receive.SenderClientId);
+        for (int i = 0; i < _slots.Count; i++)
+        {
+            RoomSlot slot = _slots[i];
+            if (slot.Number != number) continue;
+            // 준비한 뒤에는 바꿀 수 없다.
+            if (slot.Team == NoTeam || slot.IsReady) return;
+
+            int newTeam = slot.Team == FirstTeam ? SecondTeam : FirstTeam;
+            if (GetTeamCount(newTeam) >= TeamSize) return;
+
+            slot.ColorIndex = PickColorIndex(newTeam);
+            slot.Team = newTeam;
             _slots[i] = slot;
             return;
         }
