@@ -6,13 +6,13 @@ using UnityEngine;
 /// 위치와 회전은 NetworkTransform(소유자 권한)이 다른 PC에 보낸다.
 /// </summary>
 [RequireComponent(typeof(CharacterController), typeof(PlayerInputHandler), typeof(PlayerHitState))]
+[RequireComponent(typeof(PlayerCharacter))]
 public class PlayerMovement : NetworkBehaviour
 {
-    [SerializeField] private CharacterData _characterData;
-
     private CharacterController _controller;
     private PlayerInputHandler _inputHandler;
     private PlayerHitState _hitState;
+    private PlayerCharacter _character;
     private Camera _camera;
 
     /// <summary>마우스가 가리키는 바닥 위치. 내 캐릭터에서만 맞는 값이다. 공격 스크립트가 읽는다.</summary>
@@ -52,6 +52,7 @@ public class PlayerMovement : NetworkBehaviour
         _controller = GetComponent<CharacterController>();
         _inputHandler = GetComponent<PlayerInputHandler>();
         _hitState = GetComponent<PlayerHitState>();
+        _character = GetComponent<PlayerCharacter>();
     }
 
     private void Move()
@@ -59,7 +60,7 @@ public class PlayerMovement : NetworkBehaviour
         Vector2 input = _inputHandler.MoveInput;
         Vector3 direction = new Vector3(input.x, 0f, input.y).normalized;
         // SimpleMove가 중력과 프레임 시간을 알아서 적용한다.
-        _controller.SimpleMove(direction * _characterData.MoveSpeed);
+        _controller.SimpleMove(direction * _character.Data.MoveSpeed);
     }
 
     private void LookAtMouse()
