@@ -27,6 +27,8 @@ public class MyProfilePopup : MonoBehaviour
     [Header("닉네임과 소개")]
     [Tooltip("닉네임 입력칸")]
     [SerializeField] private InputField _nicknameInput;
+    [Tooltip("내 #숫자 글자. 친구가 나를 찾을 때 쓴다")]
+    [SerializeField] private Text _numberText;
     [Tooltip("한 줄 소개 입력칸")]
     [SerializeField] private InputField _introInput;
 
@@ -73,6 +75,14 @@ public class MyProfilePopup : MonoBehaviour
         foreach (Button button in _closeButtons) button.onClick.AddListener(Close);
     }
 
+    private void OnEnable()
+    {
+        FriendService.OnChanged += ShowNumber;
+        ShowNumber();
+    }
+
+    private void OnDisable() => FriendService.OnChanged -= ShowNumber;
+
     /// <summary>내용을 비우고 잠근 채로 연다. 내용은 Show로 채운다.</summary>
     public void Open()
     {
@@ -107,6 +117,9 @@ public class MyProfilePopup : MonoBehaviour
         _gamesText.text = record?.Games.ToString("N0") ?? EmptyRecord;
         _totalScoreText.text = record?.TotalScore.ToString("N0") ?? EmptyRecord;
     }
+
+    private void ShowNumber() =>
+        _numberText.text = FriendService.MyNumber == null ? string.Empty : $"#{FriendService.MyNumber}";
 
     private void SetEditable(bool isEditable, string message)
     {

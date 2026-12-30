@@ -29,16 +29,24 @@ public class LobbyUI : MonoBehaviour
     [Tooltip("내 프로필 칸")]
     [SerializeField] private LobbyProfileUI _profileUI;
 
+    [Tooltip("친구 버튼")]
+    [SerializeField] private Button _friendsButton;
+
+    [Tooltip("친구 목록 팝업")]
+    [SerializeField] private FriendsPopup _friendsPopup;
+
     private void Awake()
     {
         _createButton.onClick.AddListener(_createPopup.Open);
         _joinButton.onClick.AddListener(_joinPopup.Open);
         _quitButton.onClick.AddListener(_quitPopup.Open);
+        _friendsButton.onClick.AddListener(_friendsPopup.Open);
     }
 
     private void Start()
     {
         _ = RoomService.PrepareAsync();
+        _ = FriendService.ConnectAsync();
         switch (RoomService.TakeLostReason())
         {
             case RoomLostReason.HostLeft:
