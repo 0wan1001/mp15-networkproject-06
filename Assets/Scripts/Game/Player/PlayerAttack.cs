@@ -132,15 +132,16 @@ public class PlayerAttack : NetworkBehaviour
         // 총알이 나는 동안 쏜 사람이 나갔으면 무시한다.
         if (!IsSpawned) return;
 
-        if (player != null)
-        {
-            player.TakeHit();
-            position = player.transform.position;
-        }
-
         int number = PlayerNumbers.Instance != null
             ? PlayerNumbers.Instance.GetNumber(OwnerClientId)
             : PlayerNumbers.None;
+
+        if (player != null)
+        {
+            player.TakeHit(number);
+            position = player.transform.position;
+        }
+
         OnPaintRequested?.Invoke(number, position, _characterData.PaintRadius, hitWall);
     }
 
