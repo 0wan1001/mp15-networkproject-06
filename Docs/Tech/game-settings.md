@@ -16,7 +16,7 @@
 ## 설정 항목
 | 항목 | 처음 값 | 지금 되는 것 |
 |---|---|---|
-| 마스터, 배경음, 효과음 볼륨 (0~100) | 80, 70, 85 | 저장만. 게임에 아직 소리가 없다 |
+| 마스터, 배경음, 효과음 볼륨 (0~100) | 80, 70, 85 | [사운드](sound.md)에 바로 적용 |
 | 해상도, 화면 모드 | 모니터 크기, 전체 화면 | 적용하면 바로 바뀐다. 에디터에서는 바뀌지 않고 빌드에서만 바뀐다 |
 | 마우스 감도 (0~100) | 50 | 저장만 |
 
@@ -26,7 +26,8 @@
 - 로비에서는 다른 팝업이 열려 있으면 ESC로 설정을 열지 않는다. 로비에 팝업을 새로 만들면 `UI_Lobby_BtnSettings`의 `Other Popups`에 추가한다.
 
 ```csharp
-UserSettingsData settings = UserSettings.Load(); // 소리를 만들 때 볼륨을 읽는 법. 실제 크기 = 마스터 × 각 볼륨
+UserSettingsData settings = UserSettings.Load();  // 저장된 설정을 읽는 법
+UserSettings.OnSaved += HandleSaved;             // [적용]을 눌러 저장했을 때
 ```
 
 ## 게임 중 동작
@@ -37,7 +38,7 @@ UserSettingsData settings = UserSettings.Load(); // 소리를 만들 때 볼륨�
 - 조준점이 마우스 화살표를 숨기므로, 창이 열린 동안에는 조준점을 끈다.
 
 ## 아직 없는 것
-- 볼륨과 마우스 감도를 실제로 쓰는 것
+- 마우스 감도를 실제로 쓰는 것
 - 로비의 [로그아웃]. 버튼은 `Interactable`을 꺼 두었다. 만들 때 켜고 `OnExitClicked`에 연결한다.
 - 대기실의 설정창
 
