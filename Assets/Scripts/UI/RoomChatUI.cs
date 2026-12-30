@@ -20,8 +20,11 @@ public class RoomChatUI : MonoBehaviour
     [Tooltip("한 줄의 원본. 꺼 두고 복사해서 쓴다")]
     [SerializeField] private Text _linePrefab;
 
-    [Tooltip("채팅 글자 색")]
+    [Tooltip("다른 사람 채팅 글자 색")]
     [SerializeField] private Color _chatColor = Color.white;
+
+    [Tooltip("내 채팅 글자 색")]
+    [SerializeField] private Color _myColor = Color.yellow;
 
     [Tooltip("입장, 퇴장 알림 글자 색")]
     [SerializeField] private Color _noticeColor = Color.gray;
@@ -100,7 +103,7 @@ public class RoomChatUI : MonoBehaviour
             : _lineTexts.Dequeue();
         lineText.transform.SetAsLastSibling();
         lineText.text = line.Text;
-        lineText.color = line.IsNotice ? _noticeColor : _chatColor;
+        lineText.color = line.IsNotice ? _noticeColor : line.IsMine ? _myColor : _chatColor;
         lineText.gameObject.SetActive(true);
         _lineTexts.Enqueue(lineText);
 

@@ -18193,6 +18193,7 @@ MonoBehaviour:
   _scroll: {fileID: 1179376689}
   _linePrefab: {fileID: 2128451023}
   _chatColor: {r: 1, g: 1, b: 1, a: 1}
+  _myColor: {r: 1, g: 0.8235294, b: 0.12156863, a: 1}
   _noticeColor: {r: 0.64705884, g: 0.63529414, b: 0.8392157, a: 1}
   _popups:
   - {fileID: 36242427}

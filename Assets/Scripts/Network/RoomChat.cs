@@ -6,10 +6,11 @@ using UnityEngine;
 /// <summary>채팅창의 한 줄. 알림이면 보낸 사람이 없다.</summary>
 public readonly struct ChatLine
 {
-    public ChatLine(string text, bool isNotice)
+    public ChatLine(string text, bool isNotice, bool isMine)
     {
         Text = text;
         IsNotice = isNotice;
+        IsMine = isMine;
     }
 
     /// <summary>화면에 보일 글. 채팅이면 앞에 [닉네임]이 붙어 있다.</summary>
@@ -17,6 +18,9 @@ public readonly struct ChatLine
 
     /// <summary>입장, 퇴장 알림이면 true</summary>
     public bool IsNotice { get; }
+
+    /// <summary>내가 보낸 채팅이면 true</summary>
+    public bool IsMine { get; }
 }
 
 /// <summary>
@@ -109,7 +113,8 @@ public class RoomChat : NetworkBehaviour
     [Rpc(SendTo.ClientsAndHost)]
     private void ReceiveRpc(int number, string text)
     {
-        if (_slots.TryGetSlot(number, out RoomSlot slot)) AddLine(new ChatLine($"[{slot.Nickname}]: {text}", false));
+        if (!_slots.TryGetSlot(number, out RoomSlot slot)) return;
+        AddLine(new ChatLine($"[{slot.Nickname}]: {text}", false, number == _numbers.LocalNumber));
     }
 
     // 슬롯은 캐릭터나 준비가 바뀔 때도 알리므로, 사람이 바뀐 칸만 찾는다.
@@ -126,13 +131,13 @@ public class RoomChat : NetworkBehaviour
             if (oldNickname != null)
             {
                 _members.Remove(number);
-                AddLine(new ChatLine($"{oldNickname}님이 퇴장했습니다", true));
+                AddLine(new ChatLine($"{oldNickname}님이 퇴장했습니다", true, false));
             }
             if (newNickname == null) continue;
 
             _members[number] = newNickname;
             // 내가 들어온 것은 나에게 알리지 않는다.
-            if (number != _numbers.LocalNumber) AddLine(new ChatLine($"{newNickname}님이 입장했습니다", true));
+            if (number != _numbers.LocalNumber) AddLine(new ChatLine($"{newNickname}님이 입장했습니다", true, false));
         }
     }
 

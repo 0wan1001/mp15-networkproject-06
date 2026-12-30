@@ -12,6 +12,7 @@
 
 ## 흐름
 - **보내기:** Enter → `TrySend` → 호스트가 글자 수, 간격, 칸이 있는 사람인지 확인 → 번호와 내용을 모두에게 전달 → 받은 쪽이 슬롯에서 닉네임을 찾아 `[닉네임]: 내용`으로 표시
+- **글자 색:** 내 채팅은 노란색, 다른 사람은 흰색, 알림은 흐린 보라색. `RoomChatUI`의 색 칸에서 바꾼다
 - **입장, 퇴장 알림:** 따로 보내지 않는다. 각 PC가 `RoomSlots.OnChanged`에서 사람이 바뀐 칸을 찾아 만든다. 내가 들어온 것은 나에게 알리지 않는다
 - **게임에 갔다 옴:** 오브젝트가 씬과 함께 사라지지 않아서 채팅이 남는다. 대기실이 열리면 `Lines`를 다시 그린다
 - **나중에 들어온 사람:** 들어온 뒤의 채팅만 본다
@@ -20,7 +21,7 @@
 ```csharp
 RoomChat chat = RoomChat.Instance;               // 접속 전과 나간 뒤에는 null
 bool isSent = chat.TrySend("안녕");               // 비었거나 1초 안에 또 보내면 false
-foreach (ChatLine line in chat.Lines) { }        // line.Text, line.IsNotice
+foreach (ChatLine line in chat.Lines) { }        // line.Text, line.IsNotice, line.IsMine
 RoomChat.OnLineAdded += AddLine;                 // 새 줄이 생겼을 때
 ```
 
