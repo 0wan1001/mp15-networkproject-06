@@ -11,6 +11,7 @@ public class DevFlowPanel : MonoBehaviour
 {
     private const float PanelWidth = 220f; // 픽셀
     private const float PanelHeight = 200f; // 픽셀
+    private const float LobbyTop = 0.18f; // 화면 높이에 대한 비율. 로비에서는 왼쪽 위 프로필 칸을 가리지 않게 내린다
 
     private NetworkManager _networkManager;
 
@@ -19,8 +20,10 @@ public class DevFlowPanel : MonoBehaviour
 
     private void OnGUI()
     {
-        GUILayout.BeginArea(new Rect(10f, 10f, PanelWidth, PanelHeight), GUI.skin.box);
-        DrawButtons(SceneManager.GetActiveScene().name);
+        string sceneName = SceneManager.GetActiveScene().name;
+        float top = sceneName == SceneFlow.Lobby ? Screen.height * LobbyTop : 10f;
+        GUILayout.BeginArea(new Rect(10f, top, PanelWidth, PanelHeight), GUI.skin.box);
+        DrawButtons(sceneName);
         GUILayout.EndArea();
     }
 

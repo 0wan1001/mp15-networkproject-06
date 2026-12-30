@@ -3,6 +3,33 @@ using System.Threading.Tasks;
 using Firebase.Database;
 using UnityEngine;
 
+/// <summary>전적 한 명분. 한 판도 안 했으면 모두 0이다.</summary>
+public readonly struct PlayerRecordData
+{
+    public PlayerRecordData(int games, int wins, int losses, long totalScore)
+    {
+        Games = games;
+        Wins = wins;
+        Losses = losses;
+        TotalScore = totalScore;
+    }
+
+    /// <summary>판 수. 무승부도 들어 있어서 승과 패의 합보다 클 수 있다.</summary>
+    public int Games { get; }
+
+    /// <summary>승</summary>
+    public int Wins { get; }
+
+    /// <summary>패</summary>
+    public int Losses { get; }
+
+    /// <summary>누적 스코어</summary>
+    public long TotalScore { get; }
+
+    /// <summary>승률 (%, 0~100). 소수점은 반올림한다. 한 판도 안 했으면 0이다.</summary>
+    public int WinRate => Games == 0 ? 0 : (int)Math.Round(100.0 * Wins / Games, MidpointRounding.AwayFromZero);
+}
+
 /// <summary>
 /// 내 전적을 Firebase Realtime Database에 저장한다. 각자 자기 계정의 전적만 저장한다.
 /// 저장 위치는 users/(계정 ID)/record다. 로그인하지 않은 사람은 아무것도 저장하지 않는다.
@@ -86,6 +113,26 @@ public static class PlayerRecord
         return isSaved && isLost;
     }
 
+    /// <summary>계정의 전적을 읽는다. 실패하면 null이다. 예외는 나지 않는다. 프로필 화면이 부른다.</summary>
+    public static async Task<PlayerRecordData?> LoadAsync(string userId)
+    {
+        try
+        {
+            DataSnapshot record = null;
+            await PlayerAccount.SendAsync(async () => record = await GetReference(userId).GetValueAsync());
+            return new PlayerRecordData(
+                (int)ReadNumber(record, "games"),
+                (int)ReadNumber(record, GetOutcomeKey(MatchOutcome.Win)),
+                (int)ReadNumber(record, GetOutcomeKey(MatchOutcome.Lose)),
+                ReadNumber(record, "totalScore"));
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"전적 읽기 실패: {exception}");
+            return null;
+        }
+    }
+
     private static async Task MarkPlayingAsync(string matchId)
     {
         // 앞 판을 아직 저장하는 중이면 그 표시를 중간에 나간 것으로 잘못 본다.
@@ -135,8 +182,7 @@ public static class PlayerRecord
 
     private static Task RunTransactionAsync(string userId, Action<MutableData> change)
     {
-        DatabaseReference record = FirebaseDatabase.DefaultInstance.GetReference($"users/{userId}/record");
-        return record.RunTransaction(data =>
+        return GetReference(userId).RunTransaction(data =>
         {
             change(data);
             return TransactionResult.Success(data);
@@ -154,6 +200,12 @@ public static class PlayerRecord
         Add(record.Child("totalScore"), score);
         record.Child(LastKey).Value = matchId;
     }
+
+    private static DatabaseReference GetReference(string userId) =>
+        FirebaseDatabase.DefaultInstance.GetReference($"users/{userId}/record");
+
+    // 아직 0인 항목은 값이 없다.
+    private static long ReadNumber(DataSnapshot record, string key) => Convert.ToInt64(record.Child(key).Value ?? 0L);
 
     // 첫 판이면 아직 값이 없다.
     private static void Add(MutableData data, int amount) => data.Value = Convert.ToInt64(data.Value ?? 0L) + amount;
