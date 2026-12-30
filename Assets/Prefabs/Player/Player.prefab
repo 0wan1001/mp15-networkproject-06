@@ -14874,6 +14874,7 @@ GameObject:
   - component: {fileID: 5255983984969352908}
   - component: {fileID: 1757398361757049523}
   - component: {fileID: 7942058660967939449}
+  - component: {fileID: 2355391483195079505}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -15149,6 +15150,21 @@ MonoBehaviour:
   - {fileID: 4373109029276557709, guid: 584dfea84779c2241ae3f470cca0592e, type: 3}
   - {fileID: 2602840380701407063, guid: a4587d299e1878141a853b2fe2bafe00, type: 3}
   _model: {fileID: 7103875075872449737}
+--- !u!114 &2355391483195079505
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5448348913892678014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 721b84fb658ac4542840933c03b17dbe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerBushHide
+  ShowTopMostFoldoutHeaderGroup: 1
+  _bushRule: {fileID: 11400000, guid: 249a320966ae1e34d9b7f87a09f52f1b, type: 2}
+  _nameTag: {fileID: 9144026439917067220}
 --- !u!1 &7642661643803031915
 GameObject:
   m_ObjectHideFlags: 0

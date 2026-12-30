@@ -68,7 +68,8 @@ public class PlayerHitState : NetworkBehaviour
         }
     }
 
-    private bool IsTeammate(int attackerNumber)
+    /// <summary>그 플레이어 번호가 같은 팀이면 true. 개인전이면 늘 false다. 수풀 숨기도 쓴다.</summary>
+    public bool IsTeammate(int attackerNumber)
     {
         // 테스트 씬에는 대기실 정보가 없다.
         RoomSlots slots = RoomSlots.Instance;
