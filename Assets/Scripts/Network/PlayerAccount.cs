@@ -47,6 +47,9 @@ public static class PlayerAccount
     /// <summary>내 닉네임. 로그인하기 전에는 null이다.</summary>
     public static string Nickname { get; private set; }
 
+    /// <summary>로그인한 Firebase 계정의 ID. 전적을 이 계정에 저장한다. 테스트용 버튼으로 로그인을 건너뛰면 null이다.</summary>
+    public static string UserId { get; private set; }
+
     /// <summary>이메일로 로그인하고 닉네임을 불러온다. LoginPopup이 부른다.</summary>
     public static Task<AccountResult> LogInAsync(string email, string password)
     {
@@ -55,6 +58,7 @@ public static class PlayerAccount
         return RunAsync(async auth =>
         {
             AuthResult result = await auth.SignInWithEmailAndPasswordAsync(email.Trim(), password);
+            UserId = result.User.UserId;
             Nickname = result.User.DisplayName;
             // 가입할 때 닉네임 저장만 실패한 계정이다. 임시 닉네임이라도 채워 둔다.
             if (string.IsNullOrEmpty(Nickname)) await SaveNicknameAsync(result.User, CreateTemporaryNickname());
@@ -70,6 +74,7 @@ public static class PlayerAccount
         return RunAsync(async auth =>
         {
             AuthResult result = await auth.CreateUserWithEmailAndPasswordAsync(email.Trim(), password);
+            UserId = result.User.UserId;
             await SaveNicknameAsync(result.User, nickname);
         });
     }
@@ -104,6 +109,32 @@ public static class PlayerAccount
         Nickname ??= CreateTemporaryNickname();
     }
 
+    /// <summary>
+    /// Firebase에 요청을 보내고 끝날 때까지 기다린다. 인터넷이 안 되거나 15초 동안 답이 없으면 예외가 난다.
+    /// Firebase를 쓰는 코드는 모두 이 함수를 거친다.
+    /// </summary>
+    public static async Task SendAsync(Func<Task> request)
+    {
+        Task requestTask = CheckAndSendAsync(request);
+        if (await Task.WhenAny(requestTask, Task.Delay(RequestTimeout)) != requestTask)
+        {
+            throw new TimeoutException("Firebase가 시간 안에 답하지 않음");
+        }
+
+        await requestTask;
+    }
+
+    private static async Task CheckAndSendAsync(Func<Task> request)
+    {
+        // PC용 Firebase는 연결에 한 번 실패하면 인터넷이 돌아와도 답을 주지 않는다. 먼저 확인하고 부른다.
+        if (!await CanReachServerAsync()) throw new InvalidOperationException("Firebase 서버에 닿지 않음");
+
+        DependencyStatus status = await FirebaseApp.CheckAndFixDependenciesAsync();
+        if (status != DependencyStatus.Available) throw new InvalidOperationException($"Firebase 준비 실패: {status}");
+
+        await request();
+    }
+
     private static AccountResult CheckSignUpInput(string email, string password, string passwordConfirm, string nickname)
     {
         if (string.IsNullOrWhiteSpace(email) || password.Length == 0) return AccountResult.EmptyField;
@@ -121,14 +152,7 @@ public static class PlayerAccount
     {
         try
         {
-            // Firebase가 답을 주지 않을 때도 화면이 계속 기다리지 않게 한다.
-            Task requestTask = SendAsync(request);
-            if (await Task.WhenAny(requestTask, Task.Delay(RequestTimeout)) != requestTask)
-            {
-                throw new TimeoutException("Firebase가 시간 안에 답하지 않음");
-            }
-
-            await requestTask;
+            await SendAsync(() => request(FirebaseAuth.DefaultInstance));
             return AccountResult.Success;
         }
         catch (Exception exception)
@@ -137,17 +161,6 @@ public static class PlayerAccount
             if (result == AccountResult.ConnectionFailed) Debug.LogWarning($"계정 서버 연결 실패: {exception}");
             return result;
         }
-    }
-
-    private static async Task SendAsync(Func<FirebaseAuth, Task> request)
-    {
-        // PC용 Firebase는 연결에 한 번 실패하면 인터넷이 돌아와도 답을 주지 않는다. 먼저 확인하고 부른다.
-        if (!await CanReachServerAsync()) throw new InvalidOperationException("Firebase 서버에 닿지 않음");
-
-        DependencyStatus status = await FirebaseApp.CheckAndFixDependenciesAsync();
-        if (status != DependencyStatus.Available) throw new InvalidOperationException($"Firebase 준비 실패: {status}");
-
-        await request(FirebaseAuth.DefaultInstance);
     }
 
     private static async Task<bool> CanReachServerAsync()
