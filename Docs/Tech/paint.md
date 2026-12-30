@@ -21,8 +21,9 @@
 `PaintWeapon` → `PaintManager.Launch` → 부딪힘 → `Splat` → 물튀김·방울·줄기 시작 (벽 끝을 넘어간 부분은 뒤로 떨어져 바닥을 칠한다) → 퍼지는 모양을 `PaintSurface` 텍스처에 칠하고, 다 퍼지면 판정 칸의 주인을 바꾼다.
 
 총알은 `Bullet`이 끝남 → `PlayerAttack.OnPaintRequested`(호스트에서만) → `BulletPaint` → `Splat` 순서다.
+- 벽에 맞은 총알은 바닥이 더 가까워도 벽을 칠한다.
 - 칠하는 반지름은 캐릭터 능력치의 `PaintRadius`(m)다. `PaintSettings`의 Splash > Radius를 바꿔도 총알로 칠하는 크기는 그대로다.
-- 색은 플레이어 번호 1~4를 `PaintSettings`의 색 순서에 맞춘 임시 값이다. 대기실에서 고른 색으로 바꿔야 한다.
+- 색은 대기실에서 정한 색(`RoomSlots`)이다. 방 없이 테스트할 때는 `PaintSettings`의 색을 번호 순서로 쓴다. `PaintManager.GetPlayerColor(번호)`로 읽는다.
 
 - 색은 표면마다 텍스처 하나에 쌓는다. 쏠 때마다 오브젝트가 늘지 않는다.
 - 같은 색은 이어지고, 다른 색은 섞이지 않고 덮는다.
@@ -40,9 +41,11 @@
 | 쏘기 | `PaintWeapon.TryFireAt(목표)`, `FireCharged(힘, 각도)` |
 | 바로 터뜨리기 | `PaintManager.Splat(hit)` |
 | 누구 색인지 보기 | `TryGetPaint(위치, 표면 방향, out 색, out 플레이어 번호)` |
-| 칠한 넓이 | `GetAreas(areas)` |
+| 칠한 넓이 (벽 포함) | `GetAreas(areas)` |
+| 바닥 점수와 비율 | `PaintScore`. [맵 점수 계산](paint-score.md) |
 | 모두 지우기 | `Clear()` |
 | 터질 때 소리·흔들림 | `OnSplatted` 이벤트 |
+| 큰 얼룩이 다 퍼진 모양 | `OnSplatSpread` 이벤트 |
 
 ## 테스트하는 방법
 `Assets/Scenes/Rauald/PaintTest.unity`를 열고 플레이한다. (`Test.unity`는 넓은 바닥과 벽만 있는 버전)
@@ -79,4 +82,4 @@
 ## 한계와 아직 없는 것
 - 얇은 벽 바로 앞 **바닥**에 터뜨리면 벽 뒤쪽 바닥까지 칠이 이어진다. 벽 뒷면은 칠해지지 않는다.
 - 네트워크 동기화. `PaintHit` 값만 보내면 큰 얼룩은 같게 그릴 수 있지만, 작은 방울과 줄기는 PC마다 조금 다를 수 있다. 점수 판정에 쓰려면 호스트가 정해야 한다.
-- 게임 씬의 맵에는 연결하지 않았다. 바닥과 벽에 `PaintSurface`와 두 번째 UV가 필요하다.
+- 게임 씬에서는 맵 바닥만 칠해진다. 벽과 장애물에도 자국을 남기려면 `PaintSurface`와 두 번째 UV가 필요하다.
