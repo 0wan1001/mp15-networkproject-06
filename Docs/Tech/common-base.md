@@ -11,9 +11,9 @@
 | `Scripts/Network/NetworkBootstrap` | NetworkManager가 두 개 생기는 것을 막고, 서버가 시작되면 `PlayerNumbers`를 만든다 |
 | `Prefabs/Network/PlayerNumbers`, `Scripts/Network/PlayerNumbers` | 플레이어 번호(1~4) 배정과 조회. 씬에 직접 놓지 않는다 |
 | `Scripts/Network/SceneFlow` | 씬 이름과 씬 이동 |
-| `Scripts/Game/Map/MapLoader` | 방에서 고른 맵을 각자 PC에 띄우고, 캐릭터가 생길 때까지 카메라로 내 시작 위치를 비춘다. `Game` 씬에 있다 |
-| `Scripts/Game/Map/GameMap` | 맵 프리팹의 시작 위치 4곳. 플레이어 번호로 찾는다 |
-| `Scripts/Game/GamePlayerSpawner` | 게임 씬에 모두 들어오면 호스트가 그 맵의 시작 위치에 캐릭터를 만든다 |
+| `Scripts/Game/Map/MapLoader` | 방에서 고른 맵을 각자 PC에 띄운다. `Game` 씬에 있다 |
+| `Scripts/Game/Map/GameMap` | 맵 프리팹의 시작 위치 4곳. 1·2번 자리는 한쪽 끝(1팀), 3·4번 자리는 반대쪽 끝(2팀)이다 |
+| `Scripts/Game/GamePlayerSpawner` | 게임 씬에 모두 들어오면 호스트가 그 맵의 시작 위치에 캐릭터를 만든다. 개인전은 랜덤, 팀전은 팀마다 반대쪽 끝이다 |
 | `Scripts/Network/DevFlowPanel` | 화면 왼쪽 위의 테스트용 임시 버튼 |
 
 ## 테스트하는 방법
@@ -42,5 +42,5 @@ SceneFlow.LoadForEveryone(SceneFlow.Game);  // 방 전체 이동 (호스트만)
 - 대기실 슬롯(닉네임, 캐릭터, 팀, 색, 준비)은 번호를 받아서 따로 관리한다.
 
 ## 나중에 바꿀 것
-- 게임 시작 처리: 지금은 플레이어 번호 순서대로 시작 위치에 선다. 개인전 랜덤과 팀전 양쪽 배치는 없다. 로딩 기다리기와 카운트다운은 `match-timer.md`에 있다.
+- 게임 시작 처리: 로딩창과 화면을 어둡게 하는 연출이 없다. 로딩 기다리기와 카운트다운은 `match-timer.md`에 있다.
 - 타이틀, 대기실, 게임 화면에 진짜 버튼이 생기면 `DevFlowPanel`을 지운다.
