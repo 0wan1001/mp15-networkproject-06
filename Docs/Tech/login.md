@@ -7,7 +7,7 @@
 ## 구성
 | 파일 (`Assets/Scripts/`) | 하는 일 |
 |---|---|
-| `Network/PlayerAccount` | 가입, 로그인, 내 닉네임, 계정 ID, 실패 문구, Firebase에 요청 보내기. 전적은 [전적 저장](player-record.md) |
+| `Network/PlayerAccount` | 가입, 로그인, 내 닉네임, 계정 ID, 실패 문구, Firebase에 요청 보내기. 전적은 [전적 저장](player-record.md), 닉네임 바꾸기는 [내 프로필](player-profile.md) |
 | `UI/TitleUI`, `LoginPopup`, `SignUpPopup` | `Title` 씬의 버튼과 팝업 |
 | `UI/NoticePopup` | 실패와 가입 완료 안내. 확인을 누른 뒤 할 일을 넘길 수 있다 |
 | `UI/QuitPopup` | 게임 종료 확인 팝업. 프리팹 `Assets/Prefabs/UI/QuitPopup.prefab`을 `Title`과 `Lobby` 씬이 같이 쓴다. 에디터에서는 종료를 눌러도 꺼지지 않는다 |
