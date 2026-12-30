@@ -10,6 +10,7 @@
 | `Network/PlayerAccount` | 가입, 로그인, 내 닉네임, 계정 ID, 실패 문구, Firebase에 요청 보내기. 전적은 [전적 저장](player-record.md) |
 | `UI/TitleUI`, `LoginPopup`, `SignUpPopup` | `Title` 씬의 버튼과 팝업 |
 | `UI/NoticePopup` | 실패와 가입 완료 안내. 확인을 누른 뒤 할 일을 넘길 수 있다 |
+| `UI/QuitPopup` | 게임 종료 확인 팝업. 프리팹 `Assets/Prefabs/UI/QuitPopup.prefab`을 `Title`과 `Lobby` 씬이 같이 쓴다. 에디터에서는 종료를 눌러도 꺼지지 않는다 |
 
 ## 로그인이 두 개다
 | 로그인 | 쓰는 곳 | 플레이어에게 보이나 |
@@ -39,5 +40,5 @@ string nickname = PlayerAccount.Nickname; // 가입할 때 정한 닉네임. Fir
 - Firebase 패키지 버전은 App, Auth, Database를 똑같이 맞춘다.
 
 ## 아직 없는 것
-- 이메일 저장, 자동 로그인, 로그아웃, 게임 종료 팝업, 이메일 인증, 비밀번호 찾기, 닉네임 뒤 `#숫자`
+- 이메일 저장, 자동 로그인, 로그아웃, 이메일 인증, 비밀번호 찾기, 닉네임 뒤 `#숫자`
 - Firebase Unity SDK의 Windows 지원은 공식 문서상 개발용 베타다. 스토어에 낼 때는 다시 정해야 한다

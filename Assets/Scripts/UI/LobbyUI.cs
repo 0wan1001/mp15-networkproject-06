@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>로비 화면. 방 만들기와 방 참가 버튼이 각 팝업을 연다. 연결이 끊겨 돌아왔으면 안내를 띄운다.</summary>
+/// <summary>로비 화면. 방 만들기, 방 참가, 게임 종료 버튼이 각 팝업을 연다. 연결이 끊겨 돌아왔으면 안내를 띄운다.</summary>
 public class LobbyUI : MonoBehaviour
 {
     [Tooltip("방 만들기 버튼")]
@@ -16,6 +16,12 @@ public class LobbyUI : MonoBehaviour
     [Tooltip("방 참가 팝업")]
     [SerializeField] private JoinRoomPopup _joinPopup;
 
+    [Tooltip("게임 종료 버튼 (전원 아이콘)")]
+    [SerializeField] private Button _quitButton;
+
+    [Tooltip("종료 확인 팝업")]
+    [SerializeField] private QuitPopup _quitPopup;
+
     [Tooltip("안내 팝업")]
     [SerializeField] private NoticePopup _noticePopup;
 
@@ -23,6 +29,7 @@ public class LobbyUI : MonoBehaviour
     {
         _createButton.onClick.AddListener(_createPopup.Open);
         _joinButton.onClick.AddListener(_joinPopup.Open);
+        _quitButton.onClick.AddListener(_quitPopup.Open);
     }
 
     private void Start()
