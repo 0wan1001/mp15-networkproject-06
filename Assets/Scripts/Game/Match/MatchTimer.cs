@@ -18,6 +18,15 @@ public class MatchTimer : NetworkBehaviour
 
     private bool _isTimeUp;
 
+    // 접속 중일 때만 있다.
+    private static MatchTimer _instance;
+
+    /// <summary>
+    /// 이동, 공격, 장전을 막아야 하면 true. 시작 전과 시간이 끝난 뒤다. 플레이어 스크립트가 읽는다.
+    /// 타이머가 없는 테스트 씬에서는 막지 않는다.
+    /// </summary>
+    public static bool IsActionBlocked => _instance != null && !_instance.IsPlaying;
+
     /// <summary>단계가 바뀌었을 때. 모든 PC에서 불린다.</summary>
     public event Action<GamePhase> OnPhaseChanged;
 
@@ -37,9 +46,33 @@ public class MatchTimer : NetworkBehaviour
     public float RemainingTime =>
         IsPlaying ? Mathf.Max(0f, (float)(_endTime.Value - NetworkManager.ServerTime.Time)) : 0f;
 
-    public override void OnNetworkSpawn() => _phase.OnValueChanged += HandlePhaseChanged;
+    /// <summary>시작까지 남은 시간 (초). 모두 들어오기 전이거나 이미 시작했으면 0이다.</summary>
+    // 참가자의 서버 시각은 조금 늦어서, 막 시작했을 때 전체 시간보다 길게 나오지 않게 자른다.
+    public float CountdownTime => Phase == GamePhase.Countdown
+        ? Mathf.Clamp((float)(_endTime.Value - NetworkManager.ServerTime.Time), 0f, _timeData.CountdownDuration)
+        : 0f;
 
-    public override void OnNetworkDespawn() => _phase.OnValueChanged -= HandlePhaseChanged;
+    /// <summary>한 판의 전체 시간 (초). 시작 전에 미리 보여 줄 때 읽는다.</summary>
+    public float GetPlayDuration(bool isTeam) => _timeData.GetPlayDuration(isTeam);
+
+    public override void OnNetworkSpawn()
+    {
+        _instance = this;
+        _phase.OnValueChanged += HandlePhaseChanged;
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        if (_instance == this) _instance = null;
+        _phase.OnValueChanged -= HandlePhaseChanged;
+    }
+
+    /// <summary>카운트다운을 시작한다. 모두 들어오면 호스트가 부른다. 0이 되면 부른 쪽이 StartPlay를 부른다.</summary>
+    public void StartCountdown()
+    {
+        if (!IsServer || Phase != GamePhase.Countdown) return;
+        _endTime.Value = NetworkManager.ServerTime.Time + _timeData.CountdownDuration;
+    }
 
     /// <summary>플레이를 시작한다. 카운트다운이 끝나면 호스트가 부른다.</summary>
     public void StartPlay(bool isTeam)

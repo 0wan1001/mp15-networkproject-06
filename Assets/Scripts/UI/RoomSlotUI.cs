@@ -64,6 +64,10 @@ public class RoomSlotUI : MonoBehaviour
     [Tooltip("상태 글자")]
     [SerializeField] private Text _stateText;
 
+    /// <summary>화면에 보일 캐릭터 이름. 안 골랐으면 빈 글자다.</summary>
+    public static string GetCharacterName(CharacterType character) =>
+        character == CharacterType.None ? string.Empty : CharacterNames[(int)character - 1];
+
     private void Awake()
     {
         _previousButton.onClick.AddListener(() => ChangeCharacter(-1));
@@ -103,7 +107,7 @@ public class RoomSlotUI : MonoBehaviour
         _nameText.text = slot.Nickname.ToString();
         _unknownCharacter.SetActive(!hasCharacter);
         _character.gameObject.SetActive(hasCharacter);
-        _characterText.text = hasCharacter ? CharacterNames[(int)slot.Character - 1] : string.Empty;
+        _characterText.text = GetCharacterName(slot.Character);
         _previousButton.gameObject.SetActive(isMine && !slot.IsReady);
         _nextButton.gameObject.SetActive(isMine && !slot.IsReady);
 
