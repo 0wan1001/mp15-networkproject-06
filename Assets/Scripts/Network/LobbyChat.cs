@@ -49,6 +49,8 @@ public class LobbyChat : MonoBehaviour
 
     private async void Connect()
     {
+        // 차단한 사람의 지난 글이 보이지 않게 차단 목록을 먼저 받는다. 실패해도 채팅은 연결한다.
+        await FriendService.ConnectAsync();
         try
         {
             await PlayerAccount.SendAsync(() =>
@@ -109,9 +111,12 @@ public class LobbyChat : MonoBehaviour
         }
         if (!_shownIds.Add(args.Snapshot.Key)) return;
 
+        string userId = args.Snapshot.Child(UserIdKey).Value as string;
+        if (FriendService.IsBlocked(userId)) return;
+
         string nickname = args.Snapshot.Child(NicknameKey).Value as string;
         string text = RoomChat.Clean(args.Snapshot.Child(TextKey).Value as string);
-        bool isMine = args.Snapshot.Child(UserIdKey).Value as string == PlayerAccount.UserId;
+        bool isMine = userId == PlayerAccount.UserId;
         OnLineAdded?.Invoke(new ChatLine($"[{nickname}]: {text}", false, isMine));
     }
 
