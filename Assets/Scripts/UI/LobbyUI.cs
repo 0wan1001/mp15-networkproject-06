@@ -28,9 +28,14 @@ public class LobbyUI : MonoBehaviour
     private void Start()
     {
         _ = RoomService.PrepareAsync();
-        if (RoomService.TakeDisconnectNotice())
+        switch (RoomService.TakeLostReason())
         {
-            _noticePopup.Open("연결 끊김 안내", "방과의 연결이 끊겨 로비로 돌아왔어요.");
+            case RoomLostReason.HostLeft:
+                _noticePopup.Open("방 종료 안내", "방장이 나가서 방이 없어졌어요.");
+                break;
+            case RoomLostReason.Disconnected:
+                _noticePopup.Open("연결 끊김 안내", "방과의 연결이 끊겨 로비로 돌아왔어요.");
+                break;
         }
     }
 }
