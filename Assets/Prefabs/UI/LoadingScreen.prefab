@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 5498602061214356914}
   - component: {fileID: 8337950218981433221}
   m_Layer: 5
-  m_Name: UI_Loading_TxtWait
+  m_Name: UI_Loading_TxtMessage
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -192,7 +192,7 @@ RectTransform:
   m_Father: {fileID: 3129402696661584704}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -268,7 +268,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &8588265870580284518
 RectTransform:
   m_ObjectHideFlags: 0
@@ -297,7 +297,7 @@ Canvas:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5434616221836134482}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 3
   m_RenderMode: 0
   m_Camera: {fileID: 0}
@@ -377,6 +377,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c3c9beb2e7574c44996877c6802b121, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LoadingScreenUI
+  _canvas: {fileID: 1325448885182363259}
   _screen: {fileID: 9015796869357275923}
   _picture: {fileID: 7767550484897362136}
   _mapImage: {fileID: 2331747917690578415}
@@ -387,6 +388,7 @@ MonoBehaviour:
   _mapText: {fileID: 1729864178447802165}
   _modeText: {fileID: 7923761071521125127}
   _itemText: {fileID: 204893021104863676}
+  _messageText: {fileID: 8337950218981433221}
   _spinner: {fileID: 6749073039813324987}
   _fadeDuration: 0.3
   _spinSpeed: 240

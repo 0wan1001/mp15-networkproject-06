@@ -1,14 +1,22 @@
+using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// 화면을 덮는 로딩창. 검은 화면으로 어두워진 뒤, 게임으로 갈 때만 맵 그림을 띄운다.
-/// 가리고 보이는 때는 LoadingScreen이 정한다. 평소에는 꺼져 있다.
+/// 화면을 덮는 로딩창. 검은 화면으로 어두워진 뒤, 게임으로 가거나 게임에서 나갈 때 맵 그림을 띄운다.
+/// 씬을 옮길 때는 LoadingScreen이, 게임에서 나갈 때는 RoomService가 부른다.
+/// NetworkManager 프리팹 아래에 있어서 접속이 끝나도 남는다.
 /// </summary>
 public class LoadingScreenUI : MonoBehaviour
 {
     // 씬을 여느라 한 프레임이 길어져도 밝아지는 과정이 건너뛰지 않게 한다 (초).
     private const float MaxFrameTime = 0.05f;
+
+    private const string WaitMessage = "다른 플레이어를 기다리는 중";
+
+    [Tooltip("로딩창 캔버스. 가리지 않을 때는 끈다")]
+    [SerializeField] private Canvas _canvas;
 
     [Tooltip("검은 화면을 포함한 전체의 투명도")]
     [SerializeField] private CanvasGroup _screen;
@@ -31,6 +39,9 @@ public class LoadingScreenUI : MonoBehaviour
     [Tooltip("아이템전 / 노템전 글자")]
     [SerializeField] private Text _itemText;
 
+    [Tooltip("무엇을 하는 중인지 알려 주는 글자")]
+    [SerializeField] private Text _messageText;
+
     [Tooltip("빙글빙글 도는 표시")]
     [SerializeField] private RectTransform _spinner;
 
@@ -44,24 +55,72 @@ public class LoadingScreenUI : MonoBehaviour
 
     private bool _isCovered;
     private bool _hasPicture;
+    private bool _isLeaving;
+
+    /// <summary>게임 내내 하나만 있다. NetworkManager가 없는 테스트 씬에서는 null이다.</summary>
+    public static LoadingScreenUI Instance { get; private set; }
 
     /// <summary>어두워지거나 밝아지는 시간 (초)</summary>
     public float FadeDuration => _fadeDuration;
 
-    /// <summary>화면을 가린다. 게임으로 가는 중이면 어두워진 뒤 맵 그림을 띄운다.</summary>
-    public void Cover(bool isGame)
+    // 타이틀로 돌아오면 씬에 놓인 NetworkManager와 함께 또 생긴다. 먼저 있던 것을 쓴다.
+    private void Awake()
     {
-        _isCovered = true;
-        _hasPicture = isGame && RoomService.IsInRoom;
-        if (_hasPicture) ShowSettings(RoomService.Settings);
-        gameObject.SetActive(true);
+        if (Instance == null) Instance = this;
     }
 
-    /// <summary>화면을 다시 보여 준다.</summary>
-    public void Reveal() => _isCovered = false;
+    private void OnEnable() => SceneManager.sceneLoaded += HandleSceneLoaded;
+
+    private void OnDisable() => SceneManager.sceneLoaded -= HandleSceneLoaded;
+
+    /// <summary>모두 함께 씬을 옮길 때 화면을 가린다. 게임으로 가는 중이면 어두워진 뒤 맵 그림을 띄운다.</summary>
+    public void Cover(bool isGame)
+    {
+        // 나가는 중이면 방이 어디로 가든 로비가 열릴 때까지 그대로 둔다.
+        if (!_isLeaving) Show(isGame, WaitMessage);
+    }
+
+    /// <summary>화면을 다시 보여 준다. 나가는 중이면 로비가 열릴 때까지 기다린다.</summary>
+    public void Reveal()
+    {
+        if (!_isLeaving) _isCovered = false;
+    }
+
+    /// <summary>게임이나 로딩 중에 로비로 나갈 때 화면을 가린다. 로비가 열리면 저절로 보인다. 대기실에서는 가리지 않는다.</summary>
+    public void CoverUntilLobby(string message)
+    {
+        if (!_isCovered && SceneManager.GetActiveScene().name != SceneFlow.Game) return;
+
+        _isLeaving = true;
+        Show(true, message);
+    }
+
+    /// <summary>가리는 중이면 맵 그림까지 다 뜰 때까지 기다린다. 가리지 않았으면 바로 끝난다.</summary>
+    public async Task WaitShownAsync()
+    {
+        while (_isCovered && _hasPicture && _picture.alpha < 1f) await Task.Yield();
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name != SceneFlow.Lobby) return;
+        _isLeaving = false;
+        _isCovered = false;
+    }
+
+    private void Show(bool hasPicture, string message)
+    {
+        _isCovered = true;
+        _hasPicture = hasPicture && RoomService.IsInRoom;
+        if (_hasPicture) ShowSettings(RoomService.Settings);
+        _messageText.text = message;
+        _canvas.enabled = true;
+    }
 
     private void Update()
     {
+        if (!_canvas.enabled) return;
+
         float step = Mathf.Min(Time.unscaledDeltaTime, MaxFrameTime) / _fadeDuration;
         _screen.alpha = Mathf.MoveTowards(_screen.alpha, _isCovered ? 1f : 0f, step);
 
@@ -74,7 +133,7 @@ public class LoadingScreenUI : MonoBehaviour
 
         if (_isCovered || _screen.alpha > 0f) return;
         _picture.alpha = 0f;
-        gameObject.SetActive(false);
+        _canvas.enabled = false;
     }
 
     private void ShowSettings(RoomSettings settings)

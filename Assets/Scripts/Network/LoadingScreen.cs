@@ -10,9 +10,6 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public class LoadingScreen : NetworkBehaviour
 {
-    [Tooltip("화면을 덮는 로딩창")]
-    [SerializeField] private LoadingScreenUI _ui;
-
     [Tooltip("게임 로딩창을 보여 주는 최소 시간 (초, 0~5). 로딩이 빨리 끝나도 번쩍하고 지나가지 않게 한다")]
     [Range(0f, 5f)]
     [SerializeField] private float _minShowTime = 1.5f;
@@ -55,7 +52,7 @@ public class LoadingScreen : NetworkBehaviour
     public IEnumerator RevealGameRoutine()
     {
         RevealRpc();
-        yield return new WaitForSecondsRealtime(_ui.FadeDuration);
+        yield return new WaitForSecondsRealtime(LoadingScreenUI.Instance.FadeDuration);
     }
 
     private IEnumerator CoverAndLoadRoutine(string sceneName)
@@ -63,7 +60,7 @@ public class LoadingScreen : NetworkBehaviour
         _isMoving = true;
         _coveredTime = Time.unscaledTime;
         CoverRpc(sceneName == SceneFlow.Game);
-        yield return new WaitForSecondsRealtime(_ui.FadeDuration);
+        yield return new WaitForSecondsRealtime(LoadingScreenUI.Instance.FadeDuration);
 
         if (SceneFlow.TryLoadNow(sceneName)) yield break;
         _isMoving = false;
@@ -78,8 +75,8 @@ public class LoadingScreen : NetworkBehaviour
     }
 
     [Rpc(SendTo.ClientsAndHost)]
-    private void CoverRpc(bool isGame) => _ui.Cover(isGame);
+    private void CoverRpc(bool isGame) => LoadingScreenUI.Instance.Cover(isGame);
 
     [Rpc(SendTo.ClientsAndHost)]
-    private void RevealRpc() => _ui.Reveal();
+    private void RevealRpc() => LoadingScreenUI.Instance.Reveal();
 }

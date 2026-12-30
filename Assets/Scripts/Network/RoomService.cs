@@ -191,7 +191,9 @@ public static class RoomService
 
         // 저장하는 동안 다시 눌러도 한 번만 나간다.
         IsBusy = true;
-        await PlayerRecord.LoseMatchAsync();
+        LoadingScreenUI.Instance.CoverUntilLobby("게임에서 나가는 중");
+        // 저장이 바로 끝나도 안내를 읽을 수 있게 그림이 다 뜰 때까지는 기다린다.
+        await Task.WhenAll(PlayerRecord.LoseMatchAsync(), LoadingScreenUI.Instance.WaitShownAsync());
         IsBusy = false;
         await LeaveAsync();
     }
@@ -232,6 +234,7 @@ public static class RoomService
         _lostReason = HasHostLeft() ? RoomLostReason.HostLeft : RoomLostReason.Disconnected;
         // 방장 때문에 끝난 판은 참가자에게 기록하지 않는다. 방장이 끊긴 판은 표시를 남겨 패배가 되게 한다.
         if (!_session.IsHost) PlayerRecord.CancelMatch();
+        LoadingScreenUI.Instance.CoverUntilLobby("로비로 이동하는 중");
         await LeaveAsync();
     }
 
