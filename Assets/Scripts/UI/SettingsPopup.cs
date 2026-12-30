@@ -11,6 +11,7 @@ public class SettingsPopup : MonoBehaviour
 {
     private const int SoundTab = 0;
     private const int ScreenTab = 1;
+    private const float DisabledAlpha = 0.35f; // 눌리지 않는 버튼의 진하기 (0~1)
 
     // 고를 수 있는 해상도 (픽셀). 모니터보다 큰 것은 빼고 보여 준다
     private static readonly Vector2Int[] CommonResolutions =
@@ -151,6 +152,8 @@ public class SettingsPopup : MonoBehaviour
         _current = _saved;
         FillResolutions();
         CloseResetConfirm();
+        // 아직 로그아웃이 없는 로비에서는 씬에서 꺼 두었다. 켜면 저절로 진하게 보인다.
+        SetUsable(_exitButton, _exitButton.interactable);
         ShowTab(SoundTab);
         Refresh();
         gameObject.SetActive(true);
@@ -258,10 +261,17 @@ public class SettingsPopup : MonoBehaviour
         ShowSlider(_sfxSlider, _sfxText, _current.SfxVolume);
         ShowSlider(_sensitivitySlider, _sensitivityText, _current.Sensitivity);
         _resolutionText.text = $"{_current.Resolution.x} × {_current.Resolution.y}";
-        _resolutionPrevButton.interactable = _current.Resolution != _resolutions[0];
-        _resolutionNextButton.interactable = _current.Resolution != _resolutions[^1];
+        SetUsable(_resolutionPrevButton, _current.Resolution != _resolutions[0]);
+        SetUsable(_resolutionNextButton, _current.Resolution != _resolutions[^1]);
         _screenModeText.text = _current.IsFullScreen ? "전체 화면" : "창 모드";
-        _applyButton.interactable = !_current.Equals(_saved);
+        SetUsable(_applyButton, !_current.Equals(_saved));
+    }
+
+    // 눌리지 않는 버튼은 글자와 아이콘까지 흐리게 보여 준다. 버튼마다 CanvasGroup이 붙어 있다.
+    private static void SetUsable(Button button, bool isUsable)
+    {
+        button.interactable = isUsable;
+        button.GetComponent<CanvasGroup>().alpha = isUsable ? 1f : DisabledAlpha;
     }
 
     private static void ShowSlider(Slider slider, Text text, int value)
