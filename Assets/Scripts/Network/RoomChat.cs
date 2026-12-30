@@ -116,7 +116,7 @@ public class RoomChat : NetworkBehaviour
     private void ReceiveRpc(int number, string text)
     {
         if (!_slots.TryGetSlot(number, out RoomSlot slot)) return;
-        AddLine(new ChatLine($"[{slot.Nickname}]: {text}", false, number == _numbers.LocalNumber));
+        AddLine(new ChatLine($"[{slot.Nickname}]: {Clean(text)}", false, number == _numbers.LocalNumber));
     }
 
     // 슬롯은 캐릭터나 준비가 바뀔 때도 알리므로, 사람이 바뀐 칸만 찾는다.
@@ -150,13 +150,13 @@ public class RoomChat : NetworkBehaviour
         OnLineAdded?.Invoke(line);
     }
 
-    /// <summary>줄바꿈을 없애고 최대 글자 수로 자른다. 로비 채팅도 쓴다.</summary>
+    /// <summary>줄바꿈을 없애고 최대 글자 수로 자른 뒤 금지어를 가린다. 로비 채팅도 쓴다.</summary>
     public static string Clean(string text)
     {
         // 조작된 참가자가 null을 보낼 수 있다.
         if (text == null) return string.Empty;
 
         text = text.Replace('\n', ' ').Replace('\r', ' ').Trim();
-        return text.Length <= MaxLength ? text : text[..MaxLength];
+        return BannedWords.Mask(text.Length <= MaxLength ? text : text[..MaxLength]);
     }
 }

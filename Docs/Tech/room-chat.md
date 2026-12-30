@@ -28,9 +28,7 @@ RoomChat.OnLineAdded += AddLine;                 // 새 줄이 생겼을 때
 
 ## 지킬 것
 - 최대 글자 수, 보관 줄 수, 보내는 간격은 `RoomChat` 위쪽의 상수로 바꾼다.
+- 금지어는 `RoomChat.Clean`에서 가린다. 목록 고치는 법은 [금지어](banned-words.md) 문서를 본다.
 - 줄 글자는 서식(Rich Text)을 꺼 둔다. 켜면 `<size=100>` 같은 글로 남의 화면을 망칠 수 있다.
 - 새 팝업을 만들면 `RoomChatUI`의 `Popups`에 넣는다. 넣지 않으면 팝업이 열려 있을 때 Enter가 뒤쪽 채팅으로 간다.
 - `RoomChatUI`는 누른 버튼의 선택을 바로 푼다. 그대로 두면 Enter가 마지막에 누른 버튼을 또 누른다.
-
-## 아직 없는 것
-- 금지어 가리기
