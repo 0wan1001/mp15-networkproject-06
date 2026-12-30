@@ -25,6 +25,11 @@ if (result != AccountResult.Success) text = PlayerAccount.GetMessage(result); //
 string nickname = PlayerAccount.Nickname; // 가입할 때 정한 닉네임. Firebase 계정의 DisplayName에 있다
 ```
 
+## 이메일 저장
+- 로그인 팝업의 [이메일 저장]을 체크하고 로그인하면, 다음에 팝업을 열 때 이메일이 채워져 있고 비밀번호 칸이 선택된다. 처음에는 체크가 꺼져 있다.
+- 로그인에 성공했을 때만 저장한다. 체크를 끄고 로그인하면 전에 저장한 이메일을 지운다. 회원가입으로 들어갈 때는 저장하지 않는다.
+- `LoginPopup`이 `PlayerPrefs`의 `LoginEmail`에 적는다. 이 PC에만 남는다.
+
 ## 처음 받는 사람
 1. Firebase 패키지는 저장소의 `GooglePackages/`에 있다. Git LFS로 받는다.
 2. 처음 열 때 유니티에 **Missing Signature** 창이 뜰 수 있다. 구글 패키지에 Unity 서명이 없다는 경고다. 계속하면 된다.
@@ -40,5 +45,5 @@ string nickname = PlayerAccount.Nickname; // 가입할 때 정한 닉네임. Fir
 - Firebase 패키지 버전은 App, Auth, Database를 똑같이 맞춘다.
 
 ## 아직 없는 것
-- 이메일 저장, 자동 로그인, 로그아웃, 이메일 인증, 비밀번호 찾기, 닉네임 뒤 `#숫자`
+- 자동 로그인, 로그아웃, 이메일 인증, 비밀번호 찾기, 닉네임 뒤 `#숫자`
 - Firebase Unity SDK의 Windows 지원은 공식 문서상 개발용 베타다. 스토어에 낼 때는 다시 정해야 한다
