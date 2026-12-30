@@ -18,7 +18,7 @@
 ## 크기와 카메라
 | 항목 | 값 | 바꾸는 곳 |
 |---|---|---|
-| 보이는 크기 | 1.8배 | `Player.prefab`의 `Model` Scale |
+| 보이는 크기 | 1배 (블레이즈 SD 키 1.4m) | `Player.prefab`의 `Model` Scale |
 | 충돌 크기 | 반지름 0.55m, 키 1.8m | `Player.prefab`의 `CharacterController` |
 | 카메라 | 거리 44m, 각도 60도, Field of View 30 | 씬마다 메인 카메라의 `TopDownCamera`와 `Camera` |
 | 그림자 거리 | 76m (맵 3개는 `MapShadowDistance`가 72~76m로 따로 정함) | `PC_RPAsset` |
