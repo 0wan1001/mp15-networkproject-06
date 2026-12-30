@@ -20,6 +20,9 @@ public struct RoomSlot : INetworkSerializable, IEquatable<RoomSlot>
 
     public FixedString64Bytes Nickname;
 
+    /// <summary>계정 ID. 프로필과 전적을 읽을 때 쓴다. 로그인하지 않았으면 빈 글자다.</summary>
+    public FixedString64Bytes UserId;
+
     /// <summary>고른 캐릭터. 아직 안 골랐으면 None이다.</summary>
     public CharacterType Character;
 
@@ -35,6 +38,7 @@ public struct RoomSlot : INetworkSerializable, IEquatable<RoomSlot>
     {
         serializer.SerializeValue(ref Number);
         serializer.SerializeValue(ref Nickname);
+        serializer.SerializeValue(ref UserId);
         serializer.SerializeValue(ref Character);
         serializer.SerializeValue(ref Team);
         serializer.SerializeValue(ref ColorIndex);
@@ -42,6 +46,6 @@ public struct RoomSlot : INetworkSerializable, IEquatable<RoomSlot>
     }
 
     public bool Equals(RoomSlot other) =>
-        Number == other.Number && Nickname.Equals(other.Nickname) && Character == other.Character
-        && Team == other.Team && ColorIndex == other.ColorIndex && IsReady == other.IsReady;
+        Number == other.Number && Nickname.Equals(other.Nickname) && UserId.Equals(other.UserId)
+        && Character == other.Character && Team == other.Team && ColorIndex == other.ColorIndex && IsReady == other.IsReady;
 }
