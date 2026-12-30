@@ -19,6 +19,7 @@ public enum AccountResult
     InvalidPassword,
     PasswordMismatch,
     InvalidNickname,
+    BannedNickname,
     WrongCredentials,
     EmailInUse,
     TooManyAttempts,
@@ -79,9 +80,13 @@ public static class PlayerAccount
         });
     }
 
-    /// <summary>닉네임 규칙에 맞으면 true. 2~8자이고 띄어쓰기가 없어야 한다.</summary>
-    public static bool IsNicknameValid(string nickname) =>
-        nickname.Length is >= MinNicknameLength and <= MaxNicknameLength && !nickname.Any(char.IsWhiteSpace);
+    /// <summary>닉네임 규칙에 맞으면 Success, 아니면 이유. 2~8자이고 띄어쓰기와 금지어가 없어야 한다.</summary>
+    public static AccountResult CheckNickname(string nickname)
+    {
+        if (nickname.Length is < MinNicknameLength or > MaxNicknameLength || nickname.Any(char.IsWhiteSpace)) return AccountResult.InvalidNickname;
+
+        return BannedWords.IsIn(nickname) ? AccountResult.BannedNickname : AccountResult.Success;
+    }
 
     /// <summary>계정의 닉네임을 바꾼다. 실패하면 예외가 난다. 로그인한 뒤에 PlayerProfile이 부른다.</summary>
     public static async Task ChangeNicknameAsync(string nickname)
@@ -101,6 +106,7 @@ public static class PlayerAccount
         AccountResult.InvalidPassword => "비밀번호는 8~30자,\n영문 대문자·소문자·숫자·기호를\n각각 1개 이상 넣어 주세요",
         AccountResult.PasswordMismatch => "비밀번호가 서로 다릅니다",
         AccountResult.InvalidNickname => "닉네임은 2~8자, 띄어쓰기 없이 입력하세요",
+        AccountResult.BannedNickname => "닉네임에 쓸 수 없는 말이\n들어 있어요",
         AccountResult.WrongCredentials => "이메일 또는 비밀번호가 틀렸습니다",
         AccountResult.EmailInUse => "이미 가입된 이메일입니다",
         AccountResult.TooManyAttempts => "잠시 후 다시 시도하세요",
@@ -155,7 +161,7 @@ public static class PlayerAccount
         if (!Regex.IsMatch(password, PasswordPattern)) return AccountResult.InvalidPassword;
         if (password != passwordConfirm) return AccountResult.PasswordMismatch;
 
-        return IsNicknameValid(nickname) ? AccountResult.Success : AccountResult.InvalidNickname;
+        return CheckNickname(nickname);
     }
 
     // failureResult: Firebase가 이유를 알려 주지 않고 실패했을 때(AuthError.Failure)의 결과

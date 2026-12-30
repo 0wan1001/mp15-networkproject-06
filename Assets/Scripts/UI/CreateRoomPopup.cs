@@ -99,6 +99,12 @@ public class CreateRoomPopup : MonoBehaviour
     // 접속 예외는 RoomService가 결과 값으로 바꿔 주므로 여기서 다시 잡지 않는다.
     private async void Create()
     {
+        if (BannedWords.IsIn(_titleInput.text))
+        {
+            _messageText.text = BannedWords.TitleMessage;
+            return;
+        }
+
         _group.interactable = false;
         _messageText.text = "방 만드는 중...";
 
