@@ -47,6 +47,9 @@ public class PaintManager : MonoBehaviour
     /// <summary>큰 덩어리가 터질 때 알린다. 소리나 카메라 흔들림을 여기에 연결한다.</summary>
     public event Action<PaintHit> OnSplatted;
 
+    /// <summary>큰 얼룩이 다 퍼졌을 때 그 모양을 알린다. 작은 방울과 흐르는 줄기는 알리지 않는다. PaintScore가 듣는다.</summary>
+    public event Action<PaintStroke> OnSplatSpread;
+
     /// <summary>페인트 값</summary>
     public PaintSettings Settings => _settings;
 
@@ -107,9 +110,10 @@ public class PaintManager : MonoBehaviour
         }
     }
 
-    /// <summary>나중에 생긴 표면을 칠할 수 있게 넣는다. 처음부터 씬에 있던 것은 알아서 들어간다.</summary>
+    /// <summary>나중에 생긴 표면을 칠할 수 있게 넣는다. 처음부터 씬에 있던 것은 알아서 들어가고, 이미 있으면 넘어간다.</summary>
     public void Register(PaintSurface surface)
     {
+        if (_surfaces.Contains(surface)) return;
         if (surface.Initialize(_settings.Optimization, _surfaceMaterial)) _surfaces.Add(surface);
     }
 
@@ -138,7 +142,7 @@ public class PaintManager : MonoBehaviour
         float radius = hit.Size * settings.Radius * strength;
         bool isVisible = IsVisible(hit.Position, radius);
 
-        _splashes.Add(hit, radius, strength, isVisible);
+        _splashes.Add(hit, radius, strength, isVisible, false);
         if (_settings.Droplet.IsEnabled) Droplets.Burst(hit, radius, strength, isVisible);
         if (hit.IsPaintable) _drips.Start(hit, radius);
         OnSplatted?.Invoke(hit);
@@ -148,7 +152,7 @@ public class PaintManager : MonoBehaviour
     public void SplatDroplet(in PaintHit hit)
     {
         float radius = hit.Size * _settings.Droplet.PaintRadius;
-        _splashes.Add(hit, radius, 0.7f, radius > 0.1f && IsVisible(hit.Position, radius));
+        _splashes.Add(hit, radius, 0.7f, radius > 0.1f && IsVisible(hit.Position, radius), true);
     }
 
     /// <summary>방울과 벽 끝을 넘어간 페인트가 떨어지는 중력 (m/s²)</summary>
@@ -177,6 +181,9 @@ public class PaintManager : MonoBehaviour
             if (surface.Bounds.Intersects(bounds)) surface.Claim(stroke);
         }
     }
+
+    /// <summary>큰 얼룩이 다 퍼졌다고 알린다. PaintSplashes가 부른다.</summary>
+    public void FinishSpread(in PaintStroke stroke) => OnSplatSpread?.Invoke(stroke);
 
     /// <summary>그 자리가 칠해져 있으면 true와 함께 색과 플레이어 번호를 준다. normal은 표면이 바라보는 방향이다.</summary>
     public bool TryGetPaint(Vector3 position, Vector3 normal, out Color color, out byte playerNumber)
@@ -212,6 +219,12 @@ public class PaintManager : MonoBehaviour
         _drips.Clear();
         foreach (PaintSurface surface in _surfaces) surface.Clear();
     }
+
+    /// <summary>플레이어 번호(1~4)의 페인트 색. 대기실에서 정한 색이고, 방 없이 테스트할 때는 PaintSettings의 색이다.</summary>
+    public Color GetPlayerColor(int playerNumber) =>
+        RoomSlots.Instance != null && RoomSlots.Instance.TryGetSlot(playerNumber, out RoomSlot slot)
+            ? RoomSlots.Instance.GetColor(slot)
+            : _settings.Colors[playerNumber - 1];
 
     /// <summary>칠할 수 있는 물체인지</summary>
     public static bool IsPaintable(Collider collider) => collider.TryGetComponent(out PaintSurface _);

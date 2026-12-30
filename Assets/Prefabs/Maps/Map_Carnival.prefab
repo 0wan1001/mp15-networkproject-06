@@ -64515,6 +64515,7 @@ GameObject:
   - component: {fileID: 450764331210254906}
   - component: {fileID: 2896250790379259204}
   - component: {fileID: 4085445901133935536}
+  - component: {fileID: 2601184315859392468}
   m_Layer: 0
   m_Name: PaintFloor
   m_TagString: Untagged
@@ -64616,6 +64617,18 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 4300000, guid: 51c1e6658b8bcdf4d904147327620792, type: 2}
+--- !u!114 &2601184315859392468
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8773733413034297806}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c949a385686c45c428daa15864796843, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaintSurface
 --- !u!1 &8776472166091151928
 GameObject:
   m_ObjectHideFlags: 0

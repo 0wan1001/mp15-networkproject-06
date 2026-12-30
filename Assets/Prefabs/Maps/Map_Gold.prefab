@@ -14058,6 +14058,7 @@ GameObject:
   - component: {fileID: 5757560937105591754}
   - component: {fileID: 8950054986155475128}
   - component: {fileID: 5955233658444958902}
+  - component: {fileID: 8240260319903942267}
   m_Layer: 0
   m_Name: PaintFloor
   m_TagString: Untagged
@@ -14159,6 +14160,18 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 4300000, guid: 384a3bb2dbea6b6429aeb23c0b8289ae, type: 2}
+--- !u!114 &8240260319903942267
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5222349368221982418}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c949a385686c45c428daa15864796843, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaintSurface
 --- !u!1 &5234303506611603242
 GameObject:
   m_ObjectHideFlags: 0
@@ -47423,30 +47436,30 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 1172621986598204, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 428568134959645878}
-    - targetCorrespondingSourceObject: {fileID: 1779516997979242, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5691219035977504620}
-    - targetCorrespondingSourceObject: {fileID: 1123958530130750, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 3284047159926079966}
-    - targetCorrespondingSourceObject: {fileID: 1384754719930182, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 3562579226685288100}
-    - targetCorrespondingSourceObject: {fileID: 1394464019951086, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7399306454732429464}
     - targetCorrespondingSourceObject: {fileID: 1056510716619620, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2418593784252958433}
-    - targetCorrespondingSourceObject: {fileID: 1377988897804640, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
+    - targetCorrespondingSourceObject: {fileID: 1123958530130750, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2283069157390172488}
+      addedObject: {fileID: 3284047159926079966}
+    - targetCorrespondingSourceObject: {fileID: 1779516997979242, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5691219035977504620}
+    - targetCorrespondingSourceObject: {fileID: 1172621986598204, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 428568134959645878}
     - targetCorrespondingSourceObject: {fileID: 1287629708872930, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5805959638862623644}
+    - targetCorrespondingSourceObject: {fileID: 1384754719930182, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3562579226685288100}
+    - targetCorrespondingSourceObject: {fileID: 1377988897804640, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2283069157390172488}
+    - targetCorrespondingSourceObject: {fileID: 1394464019951086, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7399306454732429464}
   m_SourcePrefab: {fileID: 100100000, guid: 461adae6d8ea6d74fac73e4bd90066cb, type: 3}
 --- !u!1 &6120617454212677856 stripped
 GameObject:
