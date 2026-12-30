@@ -49,7 +49,8 @@ public class GameSettingsUI : MonoBehaviour
         bool isEscapePressed = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
         if (IsAnyOpen)
         {
-            if (!canOpen || isEscapePressed) CloseAll();
+            if (!canOpen) CloseAll();
+            else if (isEscapePressed) GoBack();
         }
         else if (canOpen && isEscapePressed)
         {
@@ -79,6 +80,13 @@ public class GameSettingsUI : MonoBehaviour
     {
         _settingsPopup.Close();
         _leavePopup.Open();
+    }
+
+    // 되돌리기 확인창이 열려 있으면 그것만 닫는다.
+    private void GoBack()
+    {
+        if (_settingsPopup.IsOpen) _settingsPopup.GoBack();
+        else _leavePopup.Close();
     }
 
     private void CloseAll()
