@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>로비의 내 프로필 칸과 로비에 서 있는 내 캐릭터. 누르면 내 프로필 팝업을 연다.</summary>
+/// <summary>로비의 내 프로필 칸과 로비에 서 있는 내 캐릭터. 어느 쪽이든 누르면 내 프로필 팝업을 연다.</summary>
 public class LobbyProfileUI : MonoBehaviour
 {
     private const int StageSpot = 1; // 무대의 자리 번호. 로비 무대에는 한 자리뿐이다
@@ -22,6 +22,8 @@ public class LobbyProfileUI : MonoBehaviour
     [Header("로비 캐릭터")]
     [Tooltip("내 캐릭터를 세우는 무대")]
     [SerializeField] private RoomCharacterStage _stage;
+    [Tooltip("내 캐릭터를 누르는 영역. 프로필 칸처럼 내 프로필 팝업을 연다")]
+    [SerializeField] private Button _characterButton;
     [Tooltip("로비 캐릭터 머리 위 닉네임 글자")]
     [SerializeField] private Text _nameTagText;
 
@@ -35,6 +37,7 @@ public class LobbyProfileUI : MonoBehaviour
     private void Awake()
     {
         _button.onClick.AddListener(OpenPopup);
+        _characterButton.onClick.AddListener(OpenPopup);
         _popup.OnSaved += HandleSaved;
         _popup.OnClosed += ShowProfile;
     }

@@ -196,7 +196,7 @@ public class LobbyChat : MonoBehaviour
         if (!_shownIds.Add(args.Snapshot.Key)) return;
 
         string userId = args.Snapshot.Child(UserIdKey).Value as string;
-        if (FriendService.IsBlocked(userId)) return;
+        if (FriendService.IsHiddenInLobby(userId)) return;
 
         string nickname = args.Snapshot.Child(NicknameKey).Value as string;
         string text = RoomChat.Clean(args.Snapshot.Child(TextKey).Value as string);

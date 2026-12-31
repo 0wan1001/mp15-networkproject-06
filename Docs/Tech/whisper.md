@@ -7,7 +7,8 @@
 ## 구성
 | 파일 (`Assets/Scripts/`) | 하는 일 |
 |---|---|
-| `Network/WhisperService` | Firebase로 귓속말을 보내고 받는다. 내가 로비에 있다고 적어 둔다 |
+| `Network/WhisperService` | Firebase로 귓속말을 보내고 받는다 |
+| `Network/LobbyPresence` | 내가 로비에 있다고 `lobbyUsers`에 적어 둔다. [광장](plaza.md)과 같이 쓴다 |
 | `Network/LobbyChat` | `/w`를 알아보고 귓속말과 전체 채팅을 나눈다 |
 | `UI/LobbyChatUI` | [전체], [귓속말] 탭과 입력칸 왼쪽의 보내는 곳 버튼. `Lobby` 씬의 `UI_Lobby_Chat` |
 | `UI/UserProfilePopup` | [귓속말] 버튼. 로비에서만 보인다 |
@@ -22,9 +23,9 @@
 - **보이는 모양:** 보낸 것은 `[귓속말] 준빈님에게: 내용`, 받은 것은 `[귓속말] 준빈님: 내용`. 색은 둘 다 보라색이다
 
 ## 흐름
-- **들어옴:** `lobbyUsers`에 나를 적고 `whispers/{내 ID}`를 받기 시작한다
-- **보내기:** 닉네임#숫자로 계정을 찾고 → 로비에 있는지 보고 → `whispers/{받는 사람 ID}`에 적는다. 없는 사람, 로비에 없는 사람, 나, 내가 차단한 사람이면 안내만 띄운다
-- **받기:** 받자마자 서버에서 지운다. [차단](friends.md)한 사람의 글은 보여 주지 않는다. 보낸 사람은 차단당한 것을 알 수 없다
+- **들어옴:** 광장이 `lobbyUsers`에 나를 적고, 채팅이 `whispers/{내 ID}`를 받기 시작한다
+- **보내기:** 닉네임#숫자로 계정을 찾고 → 로비에 있는지 광장이 받아 둔 목록에서 보고 → `whispers/{받는 사람 ID}`에 적는다. 없는 사람, 로비에 없는 사람, 나, 내가 차단한 사람, 나를 차단한 사람이면 안내만 띄운다
+- **받기:** 받자마자 서버에서 지운다. [차단](friends.md)한 사람의 글은 보여 주지 않는다.
 - **나감:** `lobbyUsers`에서 나를 지운다. 게임이 꺼지거나 연결이 끊기면 서버가 지운다
 
 ## 저장 위치
@@ -38,8 +39,8 @@ Firebase 콘솔의 Realtime Database → 규칙에서, `users`와 같은 높이�
 
 ```json
 "lobbyUsers": {
+  ".read": "auth != null",
   "$uid": {
-    ".read": "auth != null",
     ".write": "auth != null && auth.uid === $uid",
     ".validate": "newData.val() === now"
   }

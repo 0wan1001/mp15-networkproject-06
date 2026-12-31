@@ -29,6 +29,7 @@ public static class FriendService
     private const string FriendsPath = "friends"; // friends/(내 ID)/(친구 ID). 두 사람 쪽에 모두 적는다
     private const string RequestsPath = "friendRequests"; // friendRequests/(받는 사람 ID)/(보낸 사람 ID)
     private const string BlocksPath = "blocks"; // blocks/(내 ID)/(차단한 사람 ID)
+    private const string BlockedByPath = "blockedBy"; // blockedBy/(내 ID)/(나를 차단한 사람 ID). blocks와 늘 같이 바꾼다
     private const string NumbersPath = "userNumbers"; // userNumbers/(계정 ID) = 숫자
     private const string NumberOwnersPath = "numberOwners"; // numberOwners/(숫자) = 계정 ID
     private const string TagPattern = "^(.+)#([0-9]{4})$";
@@ -38,11 +39,12 @@ public static class FriendService
     private static readonly UserIdList FriendList = new(FriendsPath);
     private static readonly UserIdList RequestList = new(RequestsPath);
     private static readonly UserIdList BlockList = new(BlocksPath);
+    private static readonly UserIdList BlockedByList = new(BlockedByPath);
 
     private static Task _connecting;
     private static bool _isLoadingNumber;
 
-    /// <summary>세 목록을 모두 받았으면 true</summary>
+    /// <summary>네 목록을 모두 받았으면 true</summary>
     public static bool IsConnected { get; private set; }
 
     /// <summary>내 #숫자 네 자리. 아직 못 받았으면 null이다.</summary>
@@ -65,6 +67,12 @@ public static class FriendService
 
     /// <summary>내가 차단한 사람이면 true. 채팅이 글을 숨길 때 부른다.</summary>
     public static bool IsBlocked(string userId) => BlockList.UserIds.Contains(userId);
+
+    /// <summary>나를 차단한 사람이면 true</summary>
+    public static bool IsBlockedBy(string userId) => BlockedByList.UserIds.Contains(userId);
+
+    /// <summary>둘 중 한 명이라도 차단했으면 true. 서로 보이지 않아야 하는 로비 채팅과 광장에서 쓴다.</summary>
+    public static bool IsHiddenInLobby(string userId) => IsBlocked(userId) || IsBlockedBy(userId);
 
     /// <summary>
     /// 목록을 받기 시작하고 처음 값이 올 때까지 기다린다. 이미 연결했으면 바로 끝난다. 예외는 나지 않는다.
@@ -149,6 +157,7 @@ public static class FriendService
         Dictionary<string, object> values = CreateRequestRemoval(userId);
         foreach ((string path, object value) in CreateFriendRemoval(userId)) values[path] = value;
         values[$"{BlocksPath}/{PlayerAccount.UserId}/{userId}"] = ServerValue.Timestamp;
+        values[$"{BlockedByPath}/{userId}/{PlayerAccount.UserId}"] = ServerValue.Timestamp;
         return TryUpdateAsync(values);
     }
 
@@ -156,6 +165,7 @@ public static class FriendService
     public static Task<bool> UnblockAsync(string userId) => TryUpdateAsync(new Dictionary<string, object>
     {
         [$"{BlocksPath}/{PlayerAccount.UserId}/{userId}"] = null,
+        [$"{BlockedByPath}/{userId}/{PlayerAccount.UserId}"] = null,
         // 차단한 동안 온 요청은 숨겨 두기만 했다. 풀자마자 나타나지 않게 지운다.
         [$"{RequestsPath}/{PlayerAccount.UserId}/{userId}"] = null,
     });
@@ -195,7 +205,8 @@ public static class FriendService
         {
             if (!IsConnected)
             {
-                await PlayerAccount.SendAsync(() => Task.WhenAll(FriendList.Listen(), RequestList.Listen(), BlockList.Listen()));
+                await PlayerAccount.SendAsync(() => Task.WhenAll(FriendList.Listen(), RequestList.Listen(),
+                    BlockList.Listen(), BlockedByList.Listen()));
                 IsConnected = true;
                 OnChanged?.Invoke();
             }
@@ -233,6 +244,7 @@ public static class FriendService
         FriendList.Stop();
         RequestList.Stop();
         BlockList.Stop();
+        BlockedByList.Stop();
     }
 
     private static async Task LoadOrCreateMyNumberAsync()
