@@ -106,7 +106,7 @@ public class LobbyPlazaUI : MonoBehaviour
         if (!_hasBlockList) return;
 
         List<string> userIds = LobbyPresence.UserIds
-            .Where(userId => !FriendService.IsBlocked(userId))
+            .Where(userId => !FriendService.IsHiddenInLobby(userId))
             .OrderByDescending(FriendService.IsFriend)
             .Take(_slots.Length)
             .ToList();

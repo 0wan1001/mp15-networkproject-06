@@ -78,6 +78,7 @@ public class WhisperService
         if (error is { } reason) return FriendService.GetMessage(reason);
         if (userId == PlayerAccount.UserId) return FriendService.GetMessage(FriendResult.Self);
         if (FriendService.IsBlocked(userId)) return FriendService.GetMessage(FriendResult.Blocked);
+        if (FriendService.IsBlockedBy(userId)) return "이 유저에게는 귓속말을 보낼 수 없어요";
 
         Dictionary<string, object> values = new()
         {
