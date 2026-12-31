@@ -84,6 +84,34 @@ PrefabInstance:
       propertyPath: m_Name
       value: Model
       objectReference: {fileID: 0}
+    - target: {fileID: 1396527114390095480, guid: 349f7e2c41ffa41408e10b48de8e76c2, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1396527114390095480, guid: 349f7e2c41ffa41408e10b48de8e76c2, type: 3}
+      propertyPath: m_AABB.m_Center.x
+      value: -0.0000006556511
+      objectReference: {fileID: 0}
+    - target: {fileID: 1396527114390095480, guid: 349f7e2c41ffa41408e10b48de8e76c2, type: 3}
+      propertyPath: m_AABB.m_Center.y
+      value: 0.13820168
+      objectReference: {fileID: 0}
+    - target: {fileID: 1396527114390095480, guid: 349f7e2c41ffa41408e10b48de8e76c2, type: 3}
+      propertyPath: m_AABB.m_Center.z
+      value: -0.028975934
+      objectReference: {fileID: 0}
+    - target: {fileID: 1396527114390095480, guid: 349f7e2c41ffa41408e10b48de8e76c2, type: 3}
+      propertyPath: m_AABB.m_Extent.x
+      value: 0.8846886
+      objectReference: {fileID: 0}
+    - target: {fileID: 1396527114390095480, guid: 349f7e2c41ffa41408e10b48de8e76c2, type: 3}
+      propertyPath: m_AABB.m_Extent.y
+      value: 1.2228765
+      objectReference: {fileID: 0}
+    - target: {fileID: 1396527114390095480, guid: 349f7e2c41ffa41408e10b48de8e76c2, type: 3}
+      propertyPath: m_AABB.m_Extent.z
+      value: 0.7422082
+      objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: 349f7e2c41ffa41408e10b48de8e76c2, type: 3}
       propertyPath: m_Controller
       value: 
