@@ -26,13 +26,11 @@ public readonly struct Whisper
 
 /// <summary>
 /// 로비에 있는 두 사람의 귓속말. Firebase Realtime Database로 주고받고, 받은 사람이 바로 지운다.
-/// 로비에 있는 동안만 lobbyUsers에 나를 적어 두어서, 보내는 사람이 내가 로비에 있는지 알 수 있다. LobbyChat이 만든다.
+/// 받는 사람이 로비에 있는지는 LobbyPresence가 적어 둔 것으로 확인한다. LobbyChat이 만든다.
 /// </summary>
 public class WhisperService
 {
     private const string WhispersPath = "whispers"; // whispers/(받는 사람 ID)/(글 ID)
-    private const string LobbyUsersPath = "lobbyUsers"; // lobbyUsers/(계정 ID) = 로비에 들어온 시각
-    private const string ConnectionPath = ".info/connected"; // Firebase가 정해 둔 자리. 서버와 연결돼 있으면 true
     private const string UserIdKey = "userId";
     private const string NicknameKey = "nickname";
     private const string NumberKey = "number";
@@ -43,8 +41,6 @@ public class WhisperService
     private readonly HashSet<string> _receivedIds = new();
 
     private DatabaseReference _inbox;
-    private DatabaseReference _presence;
-    private DatabaseReference _connection;
 
     /// <summary>귓속말을 받았을 때. 차단한 사람의 글은 알리지 않는다.</summary>
     public event Action<Whisper> OnReceived;
@@ -52,25 +48,19 @@ public class WhisperService
     /// <summary>규칙이 막아서 더 받을 수 없을 때</summary>
     public event Action OnFailed;
 
-    /// <summary>받기 시작하고, 내가 로비에 있다고 적는다. PlayerAccount.SendAsync 안에서 부른다.</summary>
+    /// <summary>받기 시작한다. PlayerAccount.SendAsync 안에서 부른다.</summary>
     public void Connect()
     {
-        FirebaseDatabase database = FirebaseDatabase.DefaultInstance;
-        _inbox = database.GetReference($"{WhispersPath}/{PlayerAccount.UserId}");
+        _inbox = FirebaseDatabase.DefaultInstance.GetReference($"{WhispersPath}/{PlayerAccount.UserId}");
         _inbox.ChildAdded += HandleChildAdded;
-        _presence = database.GetReference($"{LobbyUsersPath}/{PlayerAccount.UserId}");
-        _connection = database.GetReference(ConnectionPath);
-        _connection.ValueChanged += HandleConnectionChanged;
     }
 
-    /// <summary>받기를 멈추고, 로비에 없다고 적는다. 로비를 떠날 때 부른다.</summary>
+    /// <summary>받기를 멈춘다. 로비를 떠날 때 부른다.</summary>
     public void Disconnect()
     {
         if (_inbox == null) return;
 
         _inbox.ChildAdded -= HandleChildAdded;
-        _connection.ValueChanged -= HandleConnectionChanged;
-        WaitAsync(_presence.RemoveValueAsync(), "로비 떠남 적기");
         _inbox = null;
     }
 
@@ -103,7 +93,7 @@ public class WhisperService
             await PlayerAccount.SendAsync(async () =>
             {
                 FirebaseDatabase database = FirebaseDatabase.DefaultInstance;
-                isInLobby = (await database.GetReference($"{LobbyUsersPath}/{userId}").GetValueAsync()).Exists;
+                isInLobby = (await database.GetReference($"{LobbyPresence.UsersPath}/{userId}").GetValueAsync()).Exists;
                 if (isInLobby) await database.GetReference($"{WhispersPath}/{userId}").Push().SetValueAsync(values);
             });
         }
@@ -133,15 +123,6 @@ public class WhisperService
             args.Snapshot.Child(NicknameKey).Value as string,
             args.Snapshot.Child(NumberKey).Value as string,
             args.Snapshot.Child(TextKey).Value as string));
-    }
-
-    // 연결이 끊기면 서버가 lobbyUsers에서 나를 지운다. 다시 연결될 때마다 새로 적는다.
-    private void HandleConnectionChanged(object sender, ValueChangedEventArgs args)
-    {
-        if (args.DatabaseError != null || args.Snapshot.Value is not true) return;
-
-        WaitAsync(_presence.OnDisconnect().RemoveValue(), "연결 끊김 예약");
-        WaitAsync(_presence.SetValueAsync(ServerValue.Timestamp), "로비 들어옴 적기");
     }
 
     // 결과를 기다릴 필요가 없는 요청. 실패하면 로그만 남긴다.

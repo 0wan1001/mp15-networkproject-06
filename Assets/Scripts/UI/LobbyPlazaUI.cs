@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 
 /// <summary>광장에 서 있는 다른 유저 한 명분</summary>
@@ -22,7 +24,10 @@ public readonly struct PlazaUser
     public CharacterType Character { get; }
 }
 
-/// <summary>로비 광장. 같은 로비에 있는 다른 유저를 세우고, 누르면 그 사람의 프로필을 연다.</summary>
+/// <summary>
+/// 로비 광장. 같은 로비에 있는 다른 유저를 세우고, 누르면 그 사람의 프로필을 연다.
+/// 자리가 모자라면 친구, 먼저 들어온 사람 순서로 세운다. 내가 차단한 사람은 세우지 않는다.
+/// </summary>
 public class LobbyPlazaUI : MonoBehaviour
 {
     [Tooltip("다른 유저를 세우는 무대. 자리 순서가 아래 칸 순서와 같다")]
@@ -36,10 +41,12 @@ public class LobbyPlazaUI : MonoBehaviour
     [Tooltip("누른 사람을 보여 줄 유저 프로필 팝업")]
     [SerializeField] private UserProfilePopup _profilePopup;
 
-    private PlazaUser?[] _users;
+    private readonly LobbyPresence _presence = new();
+    private readonly Dictionary<string, Action> _stopListening = new(); // 계정 ID별로 프로필 받기를 멈추는 함수
+    private readonly Dictionary<string, PlayerProfileData> _profiles = new(); // 받은 프로필
 
-    /// <summary>세울 수 있는 다른 유저 수. 나는 빼고 센다.</summary>
-    public int Capacity => _slots.Length;
+    private PlazaUser?[] _users; // 칸마다 서 있는 사람
+    private bool _hasBlockList; // 차단 목록을 한 번이라도 받았으면 true
 
     private void Awake()
     {
@@ -55,8 +62,83 @@ public class LobbyPlazaUI : MonoBehaviour
         }
     }
 
-    /// <summary>보여 줄 유저를 바꾼다. 이미 서 있는 사람은 자리를 옮기지 않는다. Capacity명까지만 넘긴다.</summary>
-    public void Show(IReadOnlyList<PlazaUser> users)
+    private void Start()
+    {
+        // 테스트용 버튼으로 들어왔으면 Firebase를 쓸 수 없다. 내 캐릭터만 보인다.
+        if (PlayerAccount.UserId == null) return;
+
+        _presence.OnChanged += Refresh;
+        FriendService.OnChanged += Refresh;
+        Connect();
+    }
+
+    private void OnDestroy()
+    {
+        _presence.OnChanged -= Refresh;
+        FriendService.OnChanged -= Refresh;
+        _presence.Disconnect();
+        foreach (Action stop in _stopListening.Values) stop();
+    }
+
+    private async void Connect()
+    {
+        // 차단한 사람이 잠깐이라도 보이지 않게 차단 목록을 먼저 받는다.
+        await FriendService.ConnectAsync();
+        try
+        {
+            await PlayerAccount.SendAsync(() =>
+            {
+                // 기다리는 동안 로비를 떠났을 수 있다.
+                if (this != null) _presence.Connect();
+                return Task.CompletedTask;
+            });
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"광장 연결 실패: {exception}");
+        }
+    }
+
+    // 로비에 있는 사람, 친구, 차단 목록이 바뀔 때마다 세울 사람을 다시 고른다.
+    private void Refresh()
+    {
+        _hasBlockList |= FriendService.IsConnected;
+        // 차단 목록을 모르면 누구를 숨겨야 하는지 알 수 없다. 받으면 다시 불린다.
+        if (!_hasBlockList) return;
+
+        List<string> userIds = _presence.UserIds
+            .Where(userId => !FriendService.IsBlocked(userId))
+            .OrderByDescending(FriendService.IsFriend)
+            .Take(_slots.Length)
+            .ToList();
+        foreach (string userId in _stopListening.Keys.Except(userIds).ToList())
+        {
+            _stopListening[userId]();
+            _stopListening.Remove(userId);
+            _profiles.Remove(userId);
+        }
+        foreach (string userId in userIds)
+        {
+            if (_stopListening.ContainsKey(userId)) continue;
+            _stopListening[userId] = PlayerProfile.Listen(userId, profile => HandleProfileChanged(userId, profile));
+        }
+        ShowUsers();
+    }
+
+    private void HandleProfileChanged(string userId, PlayerProfileData profile)
+    {
+        _profiles[userId] = profile;
+        ShowUsers();
+    }
+
+    // 방금 가입한 사람은 프로필이 아직 저장되지 않아 닉네임이 비어 있을 수 있다. 저장되면 다시 불린다.
+    private void ShowUsers() => Show(_profiles
+        .Where(pair => pair.Value.Nickname.Length > 0)
+        .Select(pair => new PlazaUser(pair.Key, pair.Value.Nickname, pair.Value.Character))
+        .ToList());
+
+    // 이미 서 있는 사람은 자리를 옮기지 않는다. 칸 수보다 많이 넘기지 않는다.
+    private void Show(IReadOnlyList<PlazaUser> users)
     {
         for (int i = 0; i < _users.Length; i++)
         {

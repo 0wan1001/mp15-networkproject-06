@@ -2,7 +2,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>유저 프로필 팝업. 고른 사람의 프로필과 전적을 보여 준다. 친구 요청, 친구 삭제, 차단도 한다. RoomSlotUI와 FriendsPopup이 연다.</summary>
+/// <summary>유저 프로필 팝업. 고른 사람의 프로필과 전적을 보여 준다. 친구 요청, 친구 삭제, 차단도 한다. RoomSlotUI, FriendsPopup, LobbyPlazaUI가 연다.</summary>
 public class UserProfilePopup : MonoBehaviour
 {
     private const string EmptyRecord = "-";

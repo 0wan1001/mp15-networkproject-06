@@ -57,6 +57,30 @@ public static class PlayerProfile
         }
     }
 
+    /// <summary>
+    /// 계정의 프로필을 받기 시작한다. 처음 한 번과 바뀔 때마다 onChanged를 부른다. 돌려준 함수를 부르면 멈춘다.
+    /// Firebase가 준비된 뒤에만 부른다.
+    /// </summary>
+    public static Action Listen(string userId, Action<PlayerProfileData> onChanged)
+    {
+        DatabaseReference reference = GetReference(userId);
+        bool isStopped = false;
+        reference.ValueChanged += HandleValueChanged;
+        return () =>
+        {
+            isStopped = true;
+            reference.ValueChanged -= HandleValueChanged;
+        };
+
+        void HandleValueChanged(object sender, ValueChangedEventArgs args)
+        {
+            // 멈춘 뒤에 늦게 온 값이다.
+            if (isStopped) return;
+            if (args.DatabaseError == null) onChanged(Read(args.Snapshot));
+            else Debug.LogWarning($"프로필 받기 실패: {args.DatabaseError.Message}");
+        }
+    }
+
     /// <summary>내 프로필을 읽는다. 저장된 닉네임이 계정과 다르면 계정에 맞춰 고친다. 로그인한 뒤에만 부른다.</summary>
     public static async Task<PlayerProfileData?> LoadMineAsync()
     {
