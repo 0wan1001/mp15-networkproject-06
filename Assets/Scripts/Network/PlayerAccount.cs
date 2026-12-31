@@ -45,6 +45,9 @@ public static class PlayerAccount
     // 8~30자, 영문 대문자·소문자·숫자·기호를 각각 1개 이상. Firebase 콘솔의 비밀번호 정책과 같아야 한다.
     private const string PasswordPattern = @"^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!-/:-@\[-`{-~]).{8,30}$";
 
+    // Firebase 준비 확인. 요청들이 같이 쓴다.
+    private static Task<DependencyStatus> _dependencyCheck;
+
     /// <summary>내 닉네임. 로그인하기 전에는 null이다.</summary>
     public static string Nickname { get; private set; }
 
@@ -149,10 +152,19 @@ public static class PlayerAccount
         // PC용 Firebase는 연결에 한 번 실패하면 인터넷이 돌아와도 답을 주지 않는다. 먼저 확인하고 부른다.
         if (!await CanReachServerAsync()) throw new InvalidOperationException("Firebase 서버에 닿지 않음");
 
-        DependencyStatus status = await FirebaseApp.CheckAndFixDependenciesAsync();
+        DependencyStatus status = await CheckDependenciesAsync();
         if (status != DependencyStatus.Available) throw new InvalidOperationException($"Firebase 준비 실패: {status}");
 
         await request();
+    }
+
+    // 확인하는 동안 다른 요청이 Firebase를 부르면 그 요청이 실패한다. 한 번만 확인하고, 실패했을 때만 다시 한다.
+    private static Task<DependencyStatus> CheckDependenciesAsync()
+    {
+        bool isFailed = _dependencyCheck is { IsCompleted: true }
+            && (!_dependencyCheck.IsCompletedSuccessfully || _dependencyCheck.Result != DependencyStatus.Available);
+        if (_dependencyCheck == null || isFailed) _dependencyCheck = FirebaseApp.CheckAndFixDependenciesAsync();
+        return _dependencyCheck;
     }
 
     private static AccountResult CheckSignUpInput(string email, string password, string passwordConfirm, string nickname)
