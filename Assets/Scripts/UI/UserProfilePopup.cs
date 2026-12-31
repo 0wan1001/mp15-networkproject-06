@@ -44,10 +44,10 @@ public class UserProfilePopup : MonoBehaviour
     [SerializeField] private Button _blockButton;
     [Tooltip("차단과 차단 해제 버튼 글자")]
     [SerializeField] private Text _blockButtonText;
-    [Tooltip("귓속말 버튼. 로비 채팅창이 없으면 끈다")]
+    [Tooltip("귓속말 버튼. 채팅창이 없으면 끈다")]
     [SerializeField] private Button _whisperButton;
-    [Tooltip("귓속말을 쓸 로비 채팅창. 로비 씬에서만 넣고, 대기실에서는 비워 둔다")]
-    [SerializeField] private LobbyChatUI _lobbyChat;
+    [Tooltip("귓속말을 쓸 채팅창. 씬에 있는 것을 넣는다")]
+    [SerializeField] private ChatBoxUI _chat;
     [Tooltip("삭제와 차단을 한 번 더 묻는 팝업. 씬에 있는 것을 넣는다")]
     [SerializeField] private ConfirmPopup _confirmPopup;
 
@@ -129,7 +129,7 @@ public class UserProfilePopup : MonoBehaviour
         bool isBlocked = FriendService.IsBlocked(_userId);
         _friendButton.gameObject.SetActive(canUse && !isBlocked);
         _blockButton.gameObject.SetActive(canUse);
-        _whisperButton.gameObject.SetActive(canUse && !isBlocked && _lobbyChat != null);
+        _whisperButton.gameObject.SetActive(canUse && !isBlocked && _chat != null);
         _friendButton.interactable = !_isRunning;
         _blockButton.interactable = !_isRunning;
         _whisperButton.interactable = !_isRunning && _number != null;
@@ -140,7 +140,7 @@ public class UserProfilePopup : MonoBehaviour
     private void StartWhisper()
     {
         Close();
-        _lobbyChat.StartWhisper($"{_nickname}#{_number}");
+        _chat.StartWhisper($"{_nickname}#{_number}");
     }
 
     private void ChangeFriend()

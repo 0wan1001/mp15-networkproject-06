@@ -333,7 +333,7 @@ PrefabInstance:
       value: UI_Lobby_PopupUserProfile
       objectReference: {fileID: 0}
     - target: {fileID: 4402886093026247299, guid: 027638afb869fb946ae6b85f76d29ffc, type: 3}
-      propertyPath: _lobbyChat
+      propertyPath: _chat
       value: 
       objectReference: {fileID: 2025403219}
     - target: {fileID: 4402886093026247299, guid: 027638afb869fb946ae6b85f76d29ffc, type: 3}

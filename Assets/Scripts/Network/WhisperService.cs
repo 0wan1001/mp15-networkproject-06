@@ -25,8 +25,8 @@ public readonly struct Whisper
 }
 
 /// <summary>
-/// 로비에 있는 두 사람의 귓속말. Firebase Realtime Database로 주고받고, 받은 사람이 바로 지운다.
-/// 받는 사람이 로비에 있는지는 LobbyPresence가 적어 둔 것으로 확인한다. LobbyChat이 만든다.
+/// 로비나 대기실에 있는 두 사람의 귓속말. 서로 다른 방에 있어도 된다. Firebase Realtime Database로 주고받고, 받은 사람이 바로 지운다.
+/// 받는 사람이 어디 있는지는 RoomPresence로 확인한다. WhisperChat이 만든다.
 /// </summary>
 public class WhisperService
 {
@@ -48,14 +48,16 @@ public class WhisperService
     /// <summary>규칙이 막아서 더 받을 수 없을 때</summary>
     public event Action OnFailed;
 
-    /// <summary>받기 시작한다. PlayerAccount.SendAsync 안에서 부른다.</summary>
+    /// <summary>받기 시작한다. 이미 받는 중이면 아무것도 하지 않는다. PlayerAccount.SendAsync 안에서 부른다.</summary>
     public void Connect()
     {
+        if (_inbox != null) return;
+
         _inbox = FirebaseDatabase.DefaultInstance.GetReference($"{WhispersPath}/{PlayerAccount.UserId}");
         _inbox.ChildAdded += HandleChildAdded;
     }
 
-    /// <summary>받기를 멈춘다. 로비를 떠날 때 부른다.</summary>
+    /// <summary>받기를 멈춘다. 로비나 대기실을 떠날 때 부른다.</summary>
     public void Disconnect()
     {
         if (_inbox == null) return;
@@ -88,13 +90,13 @@ public class WhisperService
             [TextKey] = text,
             [TimeKey] = ServerValue.Timestamp,
         };
-        bool isInLobby = false;
+        UserPlace place = UserPlace.None;
         try
         {
             await PlayerAccount.SendAsync(async () =>
             {
-                isInLobby = await LobbyPresence.IsInLobbyAsync(userId);
-                if (isInLobby)
+                place = await RoomPresence.FindPlaceAsync(userId);
+                if (place is UserPlace.Lobby or UserPlace.Room)
                     await FirebaseDatabase.DefaultInstance.GetReference($"{WhispersPath}/{userId}").Push().SetValueAsync(values);
             });
         }
@@ -103,7 +105,12 @@ public class WhisperService
             Debug.LogWarning($"귓속말 보내기 실패: {exception}");
             return FriendService.GetMessage(FriendResult.Failed);
         }
-        return isInLobby ? null : $"{tag}님은 지금 로비에 없어요";
+        return place switch
+        {
+            UserPlace.None => $"{tag}님은 지금 접속해 있지 않아요",
+            UserPlace.Game => $"{tag}님은 지금 게임 중이라 귓속말을 받을 수 없어요",
+            _ => null,
+        };
     }
 
     private void HandleChildAdded(object sender, ChildChangedEventArgs args)
