@@ -39,6 +39,7 @@ public static class PlayerAccount
     private const int NicknameNumberMin = 10; // 임시 닉네임 뒤 숫자 (두 자리)
     private const int NicknameNumberMax = 99;
     private const int RequestTimeout = 15000; // 서버의 답을 기다리는 시간 (밀리초)
+    private const int LogOutTimeout = 5000; // 로그아웃하기 전에 남은 저장을 기다리는 시간 (밀리초)
     private const int ReachTimeout = 5; // 인터넷이 되는지 확인하는 시간 (초)
     private const string ServerUrl = "https://identitytoolkit.googleapis.com/"; // Firebase 로그인 서버
 
@@ -47,6 +48,8 @@ public static class PlayerAccount
 
     // Firebase 준비 확인. 요청들이 같이 쓴다.
     private static Task<DependencyStatus> _dependencyCheck;
+
+    private static Task _loggingOut = Task.CompletedTask;
 
     /// <summary>내 닉네임. 로그인하기 전에는 null이다.</summary>
     public static string Nickname { get; private set; }
@@ -61,6 +64,7 @@ public static class PlayerAccount
 
         return RunAsync(async auth =>
         {
+            await _loggingOut;
             AuthResult result = await auth.SignInWithEmailAndPasswordAsync(email.Trim(), password);
             UserId = result.User.UserId;
             Nickname = result.User.DisplayName;
@@ -77,10 +81,25 @@ public static class PlayerAccount
 
         return RunAsync(async auth =>
         {
+            await _loggingOut;
             AuthResult result = await auth.CreateUserWithEmailAndPasswordAsync(email.Trim(), password);
             UserId = result.User.UserId;
             await SaveNicknameAsync(result.User, nickname);
         });
+    }
+
+    /// <summary>
+    /// 로그아웃하고 앞 계정의 정보를 비운다. 기다리지 않고 바로 타이틀로 가도 된다. 남은 저장은 뒤에서 끝내고, 다음 로그인이 그것을 기다린다.
+    /// LobbyLogoutUI가 부른다.
+    /// </summary>
+    public static void LogOut()
+    {
+        bool isLoggedIn = UserId != null;
+        UserId = null;
+        Nickname = null;
+        FriendService.Clear();
+        // 테스트용 버튼으로 로그인을 건너뛰었으면 Firebase를 쓴 적이 없다.
+        if (isLoggedIn) _loggingOut = SignOutAsync();
     }
 
     /// <summary>닉네임 규칙에 맞으면 Success, 아니면 이유. 2~8자이고 띄어쓰기와 금지어가 없어야 한다.</summary>
@@ -145,6 +164,15 @@ public static class PlayerAccount
         }
 
         await requestTask;
+    }
+
+    // 로그아웃한 뒤에는 앞 계정의 자리에 적을 수 없다. 남은 저장을 먼저 끝낸다.
+    private static async Task SignOutAsync()
+    {
+        Task saving = Task.WhenAll(PlayerRecord.WaitForSaveAsync(), LobbyPresence.Disconnect());
+        // 인터넷이 끊겼으면 끝나지 않는다. 그때 로비 표시는 서버가 지운다.
+        await Task.WhenAny(saving, Task.Delay(LogOutTimeout));
+        FirebaseAuth.DefaultInstance.SignOut();
     }
 
     private static async Task CheckAndSendAsync(Func<Task> request)
