@@ -12,7 +12,7 @@
 | `Network/PlayerAccount` | 닉네임 규칙 확인, 계정의 닉네임 바꾸기 |
 | `UI/LobbyProfileUI` | 로비 왼쪽 위 프로필 칸과 로비에 서 있는 내 캐릭터. `Lobby` 씬의 `UI_Lobby_BtnProfile` |
 | `UI/MyProfilePopup` | 내 프로필 팝업. `Prefabs/UI/MyProfilePopup` |
-| `UI/UserProfilePopup` | 유저 프로필 팝업. [친구 요청, 친구 삭제, 차단](friends.md)도 하고, 로비에서는 [귓속말](whisper.md)도 시작한다. `Prefabs/UI/UserProfilePopup`, `Room` 씬의 `UI_Room_PopupUserProfile` |
+| `UI/UserProfilePopup` | 유저 프로필 팝업. [친구 요청, 친구 삭제, 차단](friends.md), [귓속말](whisper.md) 시작도 한다. `Prefabs/UI/UserProfilePopup`, `Room` 씬의 `UI_Room_PopupUserProfile` |
 | `UI/RoomSlotUI` | 대기실 카드의 닉네임 버튼. 누르면 유저 프로필 팝업을 연다 |
 | `Room/RoomCharacterStage` | 3D 캐릭터를 세우는 무대. 대기실 것을 한 자리로 줄여서 쓴다 |
 
