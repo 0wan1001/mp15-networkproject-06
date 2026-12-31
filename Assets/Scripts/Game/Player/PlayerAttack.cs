@@ -6,7 +6,7 @@ using UnityEngine;
 /// 기본 공격과 장전. 쏘는 사람은 요청만 하고, 발사와 맞음, 총알 수는 호스트가 정한다.
 /// </summary>
 [RequireComponent(typeof(PlayerInputHandler), typeof(PlayerHitState), typeof(PlayerMovement))]
-[RequireComponent(typeof(PlayerCharacter))]
+[RequireComponent(typeof(PlayerCharacter), typeof(PlayerVault))]
 public class PlayerAttack : NetworkBehaviour
 {
     [Tooltip("모든 캐릭터가 같이 쓰는 공격 규칙")]
@@ -22,6 +22,7 @@ public class PlayerAttack : NetworkBehaviour
     private PlayerHitState _hitState;
     private PlayerMovement _movement;
     private PlayerCharacter _character;
+    private PlayerVault _vault;
     // 내 화면에서 다음 총알을 쏠 수 있는 시각 (초)
     private float _nextShotTime;
     // 아래 둘은 호스트만 쓴다 (초).
@@ -52,6 +53,7 @@ public class PlayerAttack : NetworkBehaviour
         _hitState = GetComponent<PlayerHitState>();
         _movement = GetComponent<PlayerMovement>();
         _character = GetComponent<PlayerCharacter>();
+        _vault = GetComponent<PlayerVault>();
     }
 
     public override void OnNetworkSpawn()
@@ -92,9 +94,10 @@ public class PlayerAttack : NetworkBehaviour
         return position + Vector3.ClampMagnitude(offset, _character.Data.AttackRange);
     }
 
-    // 카운트다운 중이거나 시간이 끝났으면 쏠 수 없다. 쏘는 사람과 호스트가 둘 다 확인한다.
+    // 카운트다운 중이거나 시간이 끝났거나 담을 넘는 중이면 쏠 수 없다. 쏘는 사람과 호스트가 둘 다 확인한다.
     private bool CanShoot() =>
-        !MatchTimer.IsActionBlocked && !_hitState.IsStunned && !_isReloading.Value && _ammo.Value > 0;
+        !MatchTimer.IsActionBlocked && !_hitState.IsStunned && !_vault.IsVaulting
+        && !_isReloading.Value && _ammo.Value > 0;
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     private void RequestFireRpc(Vector3 position, Vector3 landing)

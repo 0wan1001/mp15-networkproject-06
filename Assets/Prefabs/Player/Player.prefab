@@ -14875,6 +14875,7 @@ GameObject:
   - component: {fileID: 1757398361757049523}
   - component: {fileID: 7942058660967939449}
   - component: {fileID: 2355391483195079505}
+  - component: {fileID: 772695387064622362}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -15014,6 +15015,7 @@ MonoBehaviour:
   _moveAction: {fileID: -1680190386980627800, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _attackAction: {fileID: 1120369429361536294, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   _reloadAction: {fileID: -4521418062205173741, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+  _vaultAction: {fileID: -2099379676528639254, guid: 052faaac586de48259a63d0c4782560b, type: 3}
 --- !u!114 &1934463528534025947
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15165,6 +15167,20 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _bushRule: {fileID: 11400000, guid: 249a320966ae1e34d9b7f87a09f52f1b, type: 2}
   _nameTag: {fileID: 9144026439917067220}
+--- !u!114 &772695387064622362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5448348913892678014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 835defb2c147b8144a45d9d37261b9f7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerVault
+  ShowTopMostFoldoutHeaderGroup: 1
+  _vaultRule: {fileID: 11400000, guid: 24041158aee52ca4e9504380cdf11828, type: 2}
 --- !u!1 &7642661643803031915
 GameObject:
   m_ObjectHideFlags: 0

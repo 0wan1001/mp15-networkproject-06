@@ -6,13 +6,14 @@ using UnityEngine;
 /// 위치와 회전은 NetworkTransform(소유자 권한)이 다른 PC에 보낸다.
 /// </summary>
 [RequireComponent(typeof(CharacterController), typeof(PlayerInputHandler), typeof(PlayerHitState))]
-[RequireComponent(typeof(PlayerCharacter))]
+[RequireComponent(typeof(PlayerCharacter), typeof(PlayerVault))]
 public class PlayerMovement : NetworkBehaviour
 {
     private CharacterController _controller;
     private PlayerInputHandler _inputHandler;
     private PlayerHitState _hitState;
     private PlayerCharacter _character;
+    private PlayerVault _vault;
     private Camera _camera;
 
     /// <summary>마우스가 가리키는 바닥 위치. 내 캐릭터에서만 맞는 값이다. 공격 스크립트가 읽는다.</summary>
@@ -36,8 +37,8 @@ public class PlayerMovement : NetworkBehaviour
         if (!IsOwner) return;
         // 기절 중에는 이동도 회전도 하지 않는다.
         if (_hitState.IsStunned) return;
-        // 카운트다운 중이거나 시간이 끝났으면 멈춘다. 시작하자마자 쏜 첫 발도 마우스 쪽으로 가게 조준만 해 둔다.
-        if (MatchTimer.IsActionBlocked)
+        // 카운트다운 중이거나 시간이 끝났거나 담을 넘는 중이면 멈춘다. 바로 다음에 쏘는 첫 발도 마우스 쪽으로 가게 조준만 해 둔다.
+        if (MatchTimer.IsActionBlocked || _vault.IsVaulting)
         {
             UpdateAimPoint();
             return;
@@ -53,6 +54,7 @@ public class PlayerMovement : NetworkBehaviour
         _inputHandler = GetComponent<PlayerInputHandler>();
         _hitState = GetComponent<PlayerHitState>();
         _character = GetComponent<PlayerCharacter>();
+        _vault = GetComponent<PlayerVault>();
     }
 
     private void Move()
