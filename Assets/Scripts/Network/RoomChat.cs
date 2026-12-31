@@ -6,11 +6,12 @@ using UnityEngine;
 /// <summary>채팅창의 한 줄. 알림이면 보낸 사람이 없다.</summary>
 public readonly struct ChatLine
 {
-    public ChatLine(string text, bool isNotice, bool isMine)
+    public ChatLine(string text, bool isNotice, bool isMine, bool isWhisper = false)
     {
         Text = text;
         IsNotice = isNotice;
         IsMine = isMine;
+        IsWhisper = isWhisper;
     }
 
     /// <summary>화면에 보일 글. 채팅이면 앞에 [닉네임]이 붙어 있다.</summary>
@@ -21,6 +22,9 @@ public readonly struct ChatLine
 
     /// <summary>내가 보낸 채팅이면 true</summary>
     public bool IsMine { get; }
+
+    /// <summary>주고받은 귓속말이면 true. 로비에만 있다.</summary>
+    public bool IsWhisper { get; }
 }
 
 /// <summary>

@@ -82,8 +82,15 @@ public static class FriendService
     /// <summary>닉네임#숫자로 찾아서 친구 요청을 보낸다. 예외는 나지 않는다.</summary>
     public static async Task<FriendResult> RequestByTagAsync(string tag)
     {
+        (FriendResult? error, string userId) = await FindByTagAsync(tag);
+        return error ?? await RequestAsync(userId);
+    }
+
+    /// <summary>닉네임#숫자로 계정 ID를 찾는다. 찾았으면 Error가 null이다. 예외는 나지 않는다.</summary>
+    public static async Task<(FriendResult? Error, string UserId)> FindByTagAsync(string tag)
+    {
         Match match = Regex.Match(tag.Trim(), TagPattern);
-        if (!match.Success) return FriendResult.InvalidTag;
+        if (!match.Success) return (FriendResult.InvalidTag, null);
 
         string userId = null;
         try
@@ -93,14 +100,14 @@ public static class FriendService
         }
         catch (Exception exception)
         {
-            Debug.LogWarning($"친구 찾기 실패: {exception}");
-            return FriendResult.Failed;
+            Debug.LogWarning($"유저 찾기 실패: {exception}");
+            return (FriendResult.Failed, null);
         }
-        if (userId == null) return FriendResult.NotFound;
+        if (userId == null) return (FriendResult.NotFound, null);
 
         PlayerProfileData? profile = await PlayerProfile.LoadAsync(userId);
-        if (profile is not { } found) return FriendResult.Failed;
-        return found.Nickname == match.Groups[1].Value.Trim() ? await RequestAsync(userId) : FriendResult.NotFound;
+        if (profile is not { } found) return (FriendResult.Failed, null);
+        return found.Nickname == match.Groups[1].Value.Trim() ? (null, userId) : (FriendResult.NotFound, null);
     }
 
     /// <summary>친구 요청을 보낸다. 상대가 먼저 보낸 요청이 있으면 바로 친구가 된다. 예외는 나지 않는다.</summary>

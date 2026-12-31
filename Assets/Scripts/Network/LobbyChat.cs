@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Firebase.Database;
 using UnityEngine;
@@ -7,6 +8,7 @@ using UnityEngine;
 /// <summary>
 /// 로비 전체 채팅. 로비에서는 방에 접속하지 않으므로 Firebase Realtime Database로 주고받는다.
 /// 저장 위치는 lobbyChat/(글 ID)이다. 로비에 들어오면 최근 글을 먼저 받고, 그 뒤로 새 글을 받는다.
+/// /w로 시작하는 글은 WhisperService로 한 사람에게만 보낸다.
 /// </summary>
 public class LobbyChat : MonoBehaviour
 {
@@ -16,9 +18,16 @@ public class LobbyChat : MonoBehaviour
     private const string NicknameKey = "nickname";
     private const string TextKey = "text";
     private const string TimeKey = "time"; // 서버가 받은 시각. 콘솔에서 오래된 글을 지울 때 본다
+    private const string WhisperGuide = "/w 닉네임#숫자 내용 으로 입력하세요";
+
+    // 한글 자판에서 w를 누르면 ㅈ이 된다. 띄어쓰기를 빼먹은 귓속말이 전체 채팅으로 가지 않게 /w로 시작하면 모두 귓속말로 본다.
+    private static readonly Regex WhisperCommand = new(@"^/[wWㅈ]");
+    private static readonly Regex WhisperPrefix = new(@"^/[wWㅈ]\s*(\S+?#[0-9]{4})(\s+|$)");
 
     // 이미 보여 준 글의 ID. 다시 연결되거나 실패한 글이 빠지면 Firebase가 같은 글을 또 준다.
     private readonly HashSet<string> _shownIds = new();
+
+    private readonly WhisperService _whisper = new();
 
     private Query _query;
     private float _nextSendTime;
@@ -26,24 +35,66 @@ public class LobbyChat : MonoBehaviour
     /// <summary>글을 주고받을 수 있으면 true</summary>
     public bool IsConnected => _query != null;
 
+    /// <summary>귓속말 탭에서 이름 없이 쓴 글을 받을 사람 (닉네임#숫자). 아직 없으면 null이다.</summary>
+    public string WhisperTarget { get; private set; }
+
     /// <summary>새 줄이 생겼을 때</summary>
     public event Action<ChatLine> OnLineAdded;
 
+    /// <summary>WhisperTarget이 바뀌었을 때</summary>
+    public event Action OnWhisperTargetChanged;
+
     private void Start()
     {
+        _whisper.OnReceived += HandleWhisperReceived;
+        _whisper.OnFailed += HandleWhisperFailed;
         if (PlayerAccount.UserId != null) Connect();
     }
 
-    private void OnDestroy() => Disconnect();
-
-    /// <summary>채팅을 보낸다. 비어 있거나 방금 보냈으면 보내지 않고 false다.</summary>
-    public bool TrySend(string text)
+    private void OnDestroy()
     {
+        Disconnect();
+        _whisper.Disconnect();
+    }
+
+    /// <summary>귓속말 앞에 붙는 말을 만든다.</summary>
+    public static string CreateWhisperPrefix(string tag) => $"/w {tag} ";
+
+    /// <summary>글 앞의 "/w 닉네임#숫자 "가 차지하는 글자 수. 귓속말이 아니면 0이다. 입력 글자 수에서 뺄 때 쓴다.</summary>
+    public static int GetWhisperPrefixLength(string text) => WhisperPrefix.Match(text).Length;
+
+    /// <summary>
+    /// 채팅을 보낸다. /w로 시작하거나 isWhisperTab이 true면 귓속말이다.
+    /// 비어 있거나, 방금 보냈거나, 귓속말을 받을 사람을 알 수 없으면 보내지 않고 false다.
+    /// </summary>
+    public bool TrySend(string text, bool isWhisperTab)
+    {
+        text = text.TrimStart();
+        bool isCommand = WhisperCommand.IsMatch(text);
+        string target = null;
+        if (isCommand)
+        {
+            Match prefix = WhisperPrefix.Match(text);
+            if (prefix.Success) target = prefix.Groups[1].Value;
+            text = text[prefix.Length..];
+        }
+        else if (isWhisperTab)
+        {
+            target = WhisperTarget;
+        }
+
+        bool isWhisper = isCommand || isWhisperTab;
         text = RoomChat.Clean(text);
+        if (isWhisper && (target == null || text.Length == 0))
+        {
+            AddNotice(WhisperGuide);
+            return false;
+        }
         if (text.Length == 0 || Time.unscaledTime < _nextSendTime) return false;
 
         _nextSendTime = Time.unscaledTime + RoomChat.SendInterval;
-        Send(text);
+        if (isWhisper) SendWhisper(target, text);
+        else Send(text);
         return true;
     }
 
@@ -60,6 +111,7 @@ public class LobbyChat : MonoBehaviour
 
                 _query = FirebaseDatabase.DefaultInstance.GetReference(ChatPath).LimitToLast(HistoryCount);
                 _query.ChildAdded += HandleChildAdded;
+                _whisper.Connect();
                 return Task.CompletedTask;
             });
         }
@@ -97,6 +149,38 @@ public class LobbyChat : MonoBehaviour
             Debug.LogWarning($"로비 채팅 보내기 실패: {exception}");
             if (this != null) AddNotice("방금 쓴 글을 보내지 못했어요");
         }
+    }
+
+    // 내가 보낸 귓속말은 나에게 오지 않으므로 보낸 뒤에 직접 보여 준다.
+    private async void SendWhisper(string target, string text)
+    {
+        // 답을 기다리는 동안 이어서 쓴 글이 앞사람에게 가지 않게 먼저 바꾼다.
+        SetWhisperTarget(target);
+        string error = await _whisper.SendAsync(target, text);
+        if (this == null) return;
+        if (error != null)
+        {
+            AddNotice(error);
+            return;
+        }
+
+        OnLineAdded?.Invoke(new ChatLine($"[귓속말] → [{target[..target.LastIndexOf('#')]}]: {text}", false, true, true));
+    }
+
+    private void HandleWhisperReceived(Whisper whisper)
+    {
+        string tag = $"{whisper.Nickname}#{whisper.Number}";
+        // 쓰는 도중에 다른 사람의 귓속말이 와도 받을 사람이 바뀌지 않게, 아직 없을 때만 정한다.
+        if (WhisperTarget == null) SetWhisperTarget(tag);
+        OnLineAdded?.Invoke(new ChatLine($"[귓속말] [{whisper.Nickname}]: {RoomChat.Clean(whisper.Text)}", false, false, true));
+    }
+
+    private void HandleWhisperFailed() => AddNotice("귓속말에 연결하지 못했어요");
+
+    private void SetWhisperTarget(string tag)
+    {
+        WhisperTarget = tag;
+        OnWhisperTargetChanged?.Invoke();
     }
 
     private void HandleChildAdded(object sender, ChildChangedEventArgs args)
