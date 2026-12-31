@@ -44,12 +44,17 @@ public class UserProfilePopup : MonoBehaviour
     [SerializeField] private Button _blockButton;
     [Tooltip("차단과 차단 해제 버튼 글자")]
     [SerializeField] private Text _blockButtonText;
+    [Tooltip("귓속말 버튼. 로비 채팅창이 없으면 끈다")]
+    [SerializeField] private Button _whisperButton;
+    [Tooltip("귓속말을 쓸 로비 채팅창. 로비 씬에서만 넣고, 대기실에서는 비워 둔다")]
+    [SerializeField] private LobbyChatUI _lobbyChat;
     [Tooltip("삭제와 차단을 한 번 더 묻는 팝업. 씬에 있는 것을 넣는다")]
     [SerializeField] private ConfirmPopup _confirmPopup;
 
     private int _openCount; // 연 횟수. 늦게 온 앞사람의 값을 버릴 때 쓴다
     private string _userId;
     private string _nickname;
+    private string _number; // #숫자. 아직 못 불러왔으면 null
     private bool _isRunning; // 불러오는 중이거나 친구 요청, 삭제, 차단의 답을 기다리는 중
 
     private void Awake()
@@ -57,6 +62,7 @@ public class UserProfilePopup : MonoBehaviour
         _closeButton.onClick.AddListener(Close);
         _friendButton.onClick.AddListener(ChangeFriend);
         _blockButton.onClick.AddListener(ChangeBlock);
+        _whisperButton.onClick.AddListener(StartWhisper);
     }
 
     private void OnEnable() => FriendService.OnChanged += ShowButtons;
@@ -73,6 +79,7 @@ public class UserProfilePopup : MonoBehaviour
         int openCount = ++_openCount;
         _userId = userId;
         _nickname = nickname;
+        _number = null;
         // 다 불러오기 전에 누르면 결과 글자가 불러오기 결과에 덮인다.
         _isRunning = userId.Length > 0;
         gameObject.SetActive(true);
@@ -98,6 +105,7 @@ public class UserProfilePopup : MonoBehaviour
         if (this == null || openCount != _openCount) return;
 
         _isRunning = false;
+        _number = number;
         ShowButtons();
         ShowProfile(profile);
         ShowRecord(record);
@@ -121,10 +129,18 @@ public class UserProfilePopup : MonoBehaviour
         bool isBlocked = FriendService.IsBlocked(_userId);
         _friendButton.gameObject.SetActive(canUse && !isBlocked);
         _blockButton.gameObject.SetActive(canUse);
+        _whisperButton.gameObject.SetActive(canUse && !isBlocked && _lobbyChat != null);
         _friendButton.interactable = !_isRunning;
         _blockButton.interactable = !_isRunning;
+        _whisperButton.interactable = !_isRunning && _number != null;
         _friendButtonText.text = FriendService.IsFriend(_userId) ? "친구 삭제" : "친구 요청";
         _blockButtonText.text = isBlocked ? "차단 해제" : "차단";
+    }
+
+    private void StartWhisper()
+    {
+        Close();
+        _lobbyChat.StartWhisper($"{_nickname}#{_number}");
     }
 
     private void ChangeFriend()

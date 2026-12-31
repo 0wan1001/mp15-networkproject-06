@@ -32,10 +32,13 @@ public abstract class ChatBoxUI : MonoBehaviour
     [Tooltip("알림 글자 색")]
     [SerializeField] private Color _noticeColor = Color.gray;
 
+    [Tooltip("귓속말 글자 색. 내가 보낸 것도 같다. 로비에서만 쓴다")]
+    [SerializeField] private Color _whisperColor = new(0.8f, 0.6f, 1f);
+
     [Tooltip("열려 있으면 Enter로 채팅을 시작하지 않는 팝업들")]
     [SerializeField] private GameObject[] _popups;
 
-    private readonly Queue<Text> _lineTexts = new();
+    private readonly Queue<(Text Text, ChatLine Line)> _lines = new();
     private int _submitFrame;
     private bool _wasPopupOpen;
 
@@ -80,8 +83,11 @@ public abstract class ChatBoxUI : MonoBehaviour
 
         // 너무 빨리 보내서 거절되면 쓴 글을 남겨 둔다.
         if (TrySend(text)) _input.text = string.Empty;
-        StartCoroutine(ContinueInputRoutine());
+        ContinueInput();
     }
+
+    /// <summary>입력칸을 열고 커서를 글 끝에 둔다.</summary>
+    protected void ContinueInput() => StartCoroutine(ContinueInputRoutine());
 
     // 입력칸은 열릴 때 글을 전부 선택한다. 남겨 둔 글이 다음 글자에 지워지지 않게 커서를 끝으로 옮긴다.
     private IEnumerator ContinueInputRoutine()
@@ -98,25 +104,35 @@ public abstract class ChatBoxUI : MonoBehaviour
     /// <summary>골라 둔 버튼을 그대로 둬야 하면 true. Enter로 확인 버튼을 누르는 팝업이 있는 화면에서 쓴다.</summary>
     protected virtual bool KeepsSelection() => false;
 
+    /// <summary>지금 보여 줄 줄이면 true. 탭이 있는 채팅창에서 쓴다.</summary>
+    protected virtual bool IsVisible(ChatLine line) => true;
+
+    /// <summary>보여 줄 줄을 다시 고르고 맨 아래로 간다. 탭을 바꿨을 때 부른다.</summary>
+    protected void RefreshLines()
+    {
+        foreach ((Text lineText, ChatLine line) in _lines) lineText.gameObject.SetActive(IsVisible(line));
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_scroll.content);
+        _scroll.verticalNormalizedPosition = 0f;
+    }
+
     protected void AddLine(ChatLine line)
     {
         // 지난 채팅을 올려 보는 중이면 맨 아래로 끌고 가지 않는다.
         bool isAtBottom = _scroll.content.rect.height <= _scroll.viewport.rect.height
             || _scroll.verticalNormalizedPosition <= BottomThreshold;
 
-        // 새 줄은 맨 아래에 들어가서 나머지를 위로 민다. 얼마나 밀렸는지 바로 앞줄로 잰다.
-        int lineCount = _scroll.content.childCount;
-        Transform previousLine = lineCount > 0 ? _scroll.content.GetChild(lineCount - 1) : null;
+        // 새 줄은 맨 아래에 들어가서 나머지를 위로 민다. 얼마나 밀렸는지 보이는 줄 중 마지막 줄로 잰다.
+        Transform previousLine = FindLastVisibleLine();
         float previousY = previousLine != null ? previousLine.localPosition.y : 0f;
 
-        Text lineText = _lineTexts.Count < RoomChat.MaxLines
+        Text lineText = _lines.Count < RoomChat.MaxLines
             ? Instantiate(_linePrefab, _scroll.content)
-            : _lineTexts.Dequeue();
+            : _lines.Dequeue().Text;
         lineText.transform.SetAsLastSibling();
         lineText.text = line.Text;
-        lineText.color = line.IsNotice ? _noticeColor : line.IsMine ? _myColor : _chatColor;
-        lineText.gameObject.SetActive(true);
-        _lineTexts.Enqueue(lineText);
+        lineText.color = GetColor(line);
+        lineText.gameObject.SetActive(IsVisible(line));
+        _lines.Enqueue((lineText, line));
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(_scroll.content);
         if (isAtBottom)
@@ -125,6 +141,23 @@ public abstract class ChatBoxUI : MonoBehaviour
             return;
         }
         _scroll.content.anchoredPosition += Vector2.down * (previousLine.localPosition.y - previousY);
+    }
+
+    private Transform FindLastVisibleLine()
+    {
+        for (int i = _scroll.content.childCount - 1; i >= 0; i--)
+        {
+            Transform child = _scroll.content.GetChild(i);
+            if (child.gameObject.activeSelf) return child;
+        }
+        return null;
+    }
+
+    private Color GetColor(ChatLine line)
+    {
+        if (line.IsNotice) return _noticeColor;
+        if (line.IsWhisper) return _whisperColor;
+        return line.IsMine ? _myColor : _chatColor;
     }
 
     protected bool IsPopupOpen()
