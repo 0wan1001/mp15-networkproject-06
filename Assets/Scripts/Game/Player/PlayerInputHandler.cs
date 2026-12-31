@@ -16,8 +16,14 @@ public class PlayerInputHandler : NetworkBehaviour
     [Tooltip("장전 입력 (R키)")]
     [SerializeField] private InputActionReference _reloadAction;
 
+    [Tooltip("담 넘기 입력 (스페이스)")]
+    [SerializeField] private InputActionReference _vaultAction;
+
     /// <summary>장전 키를 누른 순간 알린다. 공격 스크립트가 듣는다.</summary>
     public event Action OnReloadPressed;
+
+    /// <summary>담 넘기 키를 누른 순간 알린다. 담 넘기 스크립트가 듣는다.</summary>
+    public event Action OnVaultPressed;
 
     /// <summary>WASD 입력 (-1~1). 안 누르면 0이다.</summary>
     public Vector2 MoveInput { get; private set; }
@@ -47,6 +53,8 @@ public class PlayerInputHandler : NetworkBehaviour
 
     private void OnReload(InputAction.CallbackContext context) => OnReloadPressed?.Invoke();
 
+    private void OnVault(InputAction.CallbackContext context) => OnVaultPressed?.Invoke();
+
     private void BindInputEvents()
     {
         _moveAction.action.performed += OnMove;
@@ -59,6 +67,9 @@ public class PlayerInputHandler : NetworkBehaviour
 
         _reloadAction.action.performed += OnReload;
         _reloadAction.action.Enable();
+
+        _vaultAction.action.performed += OnVault;
+        _vaultAction.action.Enable();
     }
 
     private void UnbindInputEvents()
@@ -73,5 +84,8 @@ public class PlayerInputHandler : NetworkBehaviour
 
         _reloadAction.action.performed -= OnReload;
         _reloadAction.action.Disable();
+
+        _vaultAction.action.performed -= OnVault;
+        _vaultAction.action.Disable();
     }
 }
