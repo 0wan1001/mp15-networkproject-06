@@ -41,7 +41,6 @@ public class LobbyPlazaUI : MonoBehaviour
     [Tooltip("누른 사람을 보여 줄 유저 프로필 팝업")]
     [SerializeField] private UserProfilePopup _profilePopup;
 
-    private readonly LobbyPresence _presence = new();
     private readonly Dictionary<string, Action> _stopListening = new(); // 계정 ID별로 프로필 받기를 멈추는 함수
     private readonly Dictionary<string, PlayerProfileData> _profiles = new(); // 받은 프로필
 
@@ -67,16 +66,16 @@ public class LobbyPlazaUI : MonoBehaviour
         // 테스트용 버튼으로 들어왔으면 Firebase를 쓸 수 없다. 내 캐릭터만 보인다.
         if (PlayerAccount.UserId == null) return;
 
-        _presence.OnChanged += Refresh;
+        LobbyPresence.OnChanged += Refresh;
         FriendService.OnChanged += Refresh;
         Connect();
     }
 
     private void OnDestroy()
     {
-        _presence.OnChanged -= Refresh;
+        LobbyPresence.OnChanged -= Refresh;
         FriendService.OnChanged -= Refresh;
-        _presence.Disconnect();
+        LobbyPresence.Disconnect();
         foreach (Action stop in _stopListening.Values) stop();
     }
 
@@ -89,7 +88,7 @@ public class LobbyPlazaUI : MonoBehaviour
             await PlayerAccount.SendAsync(() =>
             {
                 // 기다리는 동안 로비를 떠났을 수 있다.
-                if (this != null) _presence.Connect();
+                if (this != null) LobbyPresence.Connect();
                 return Task.CompletedTask;
             });
         }
@@ -106,7 +105,7 @@ public class LobbyPlazaUI : MonoBehaviour
         // 차단 목록을 모르면 누구를 숨겨야 하는지 알 수 없다. 받으면 다시 불린다.
         if (!_hasBlockList) return;
 
-        List<string> userIds = _presence.UserIds
+        List<string> userIds = LobbyPresence.UserIds
             .Where(userId => !FriendService.IsBlocked(userId))
             .OrderByDescending(FriendService.IsFriend)
             .Take(_slots.Length)

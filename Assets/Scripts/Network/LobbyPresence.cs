@@ -7,27 +7,28 @@ using UnityEngine;
 
 /// <summary>
 /// 지금 로비에 있는 사람들. 로비에 있는 동안만 Firebase Realtime Database의 lobbyUsers에 나를 적어 두고, 다른 사람의 목록을 받는다.
-/// 귓속말도 받는 사람이 로비에 있는지 이것으로 확인한다. LobbyPlazaUI가 만든다.
+/// 귓속말도 받는 사람이 로비에 있는지 이것으로 확인한다. LobbyPlazaUI가 켜고 끈다.
 /// </summary>
-public class LobbyPresence
+public static class LobbyPresence
 {
-    /// <summary>저장 위치. lobbyUsers/(계정 ID) = 로비에 들어온 시각</summary>
-    public const string UsersPath = "lobbyUsers";
+    // lobbyUsers/(계정 ID) = 로비에 들어온 시각
+    private const string UsersPath = "lobbyUsers";
 
     private const string ConnectionPath = ".info/connected"; // Firebase가 정해 둔 자리. 서버와 연결돼 있으면 true
 
-    private DatabaseReference _users;
-    private DatabaseReference _mine;
-    private DatabaseReference _connection;
+    private static DatabaseReference _users;
+    private static DatabaseReference _mine;
+    private static DatabaseReference _connection;
+    private static bool _isReceived; // 목록을 받았고 지금도 받는 중이면 true
 
     /// <summary>나를 뺀 로비에 있는 사람들의 계정 ID. 먼저 들어온 순서다.</summary>
-    public IReadOnlyList<string> UserIds { get; private set; } = Array.Empty<string>();
+    public static IReadOnlyList<string> UserIds { get; private set; } = Array.Empty<string>();
 
     /// <summary>UserIds가 바뀌었을 때</summary>
-    public event Action OnChanged;
+    public static event Action OnChanged;
 
     /// <summary>내가 로비에 있다고 적고 목록을 받기 시작한다. PlayerAccount.SendAsync 안에서 부른다.</summary>
-    public void Connect()
+    public static void Connect()
     {
         FirebaseDatabase database = FirebaseDatabase.DefaultInstance;
         _mine = database.GetReference($"{UsersPath}/{PlayerAccount.UserId}");
@@ -38,7 +39,7 @@ public class LobbyPresence
     }
 
     /// <summary>받기를 멈추고, 로비에 없다고 적는다. 로비를 떠날 때 부른다.</summary>
-    public void Disconnect()
+    public static void Disconnect()
     {
         if (_mine == null) return;
 
@@ -48,14 +49,24 @@ public class LobbyPresence
         _mine = null;
     }
 
-    private void StopListening()
+    /// <summary>그 사람이 지금 로비에 있으면 true. 귓속말을 보내기 전에 PlayerAccount.SendAsync 안에서 부른다.</summary>
+    public static async Task<bool> IsInLobbyAsync(string userId)
     {
+        // 목록을 받는 중에 그 안의 없는 값을 따로 읽으면, 그 사람이 로비에 올 때까지 답이 오지 않는다.
+        if (_isReceived) return UserIds.Contains(userId);
+        return (await FirebaseDatabase.DefaultInstance.GetReference($"{UsersPath}/{userId}").GetValueAsync()).Exists;
+    }
+
+    private static void StopListening()
+    {
+        _isReceived = false;
+        UserIds = Array.Empty<string>();
         if (_users == null) return;
         _users.ValueChanged -= HandleUsersChanged;
         _users = null;
     }
 
-    private void HandleUsersChanged(object sender, ValueChangedEventArgs args)
+    private static void HandleUsersChanged(object sender, ValueChangedEventArgs args)
     {
         // 멈춘 뒤에 늦게 온 값이다.
         if (_users == null) return;
@@ -72,11 +83,12 @@ public class LobbyPresence
             .OrderBy(child => Convert.ToInt64(child.Value))
             .Select(child => child.Key)
             .ToList();
+        _isReceived = true;
         OnChanged?.Invoke();
     }
 
     // 연결이 끊기면 서버가 lobbyUsers에서 나를 지운다. 다시 연결될 때마다 새로 적는다.
-    private void HandleConnectionChanged(object sender, ValueChangedEventArgs args)
+    private static void HandleConnectionChanged(object sender, ValueChangedEventArgs args)
     {
         if (_mine == null || args.DatabaseError != null || args.Snapshot.Value is not true) return;
 

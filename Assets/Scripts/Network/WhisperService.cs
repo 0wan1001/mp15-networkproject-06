@@ -92,9 +92,9 @@ public class WhisperService
         {
             await PlayerAccount.SendAsync(async () =>
             {
-                FirebaseDatabase database = FirebaseDatabase.DefaultInstance;
-                isInLobby = (await database.GetReference($"{LobbyPresence.UsersPath}/{userId}").GetValueAsync()).Exists;
-                if (isInLobby) await database.GetReference($"{WhispersPath}/{userId}").Push().SetValueAsync(values);
+                isInLobby = await LobbyPresence.IsInLobbyAsync(userId);
+                if (isInLobby)
+                    await FirebaseDatabase.DefaultInstance.GetReference($"{WhispersPath}/{userId}").Push().SetValueAsync(values);
             });
         }
         catch (Exception exception)
