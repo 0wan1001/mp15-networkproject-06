@@ -14,11 +14,11 @@
 | `UI/UserProfilePopup` | [유저 프로필](player-profile.md)에도 친구 요청, 친구 삭제, 차단 버튼이 있다 |
 
 ## 흐름
-- **연결:** 로비에 들어오면 `ConnectAsync`가 세 목록을 받기 시작한다. 방과 게임에 가도 계속 받는다. 실패하면 로비에 다시 들어오거나 친구 목록을 열 때 다시 해 본다
+- **연결:** 로비에 들어오면 `ConnectAsync`가 네 목록(친구, 받은 요청, 내가 차단한 사람, 나를 차단한 사람)을 받기 시작한다. 방과 게임에 가도 계속 받는다. 실패하면 로비에 다시 들어오거나 친구 목록을 열 때 다시 해 본다
 - **`#숫자`:** 숫자가 없는 계정은 이때 0000~9999 중 안 쓰는 것을 하나 받는다. 닉네임을 바꿔도 그대로다
 - **요청:** 숫자로 계정을 찾고 닉네임도 맞는지 본다. 상대가 먼저 요청했으면 바로 친구가 된다
 - **삭제:** 두 사람의 목록에서 모두 빠진다. 상대에게 알리지 않는다
-- **차단:** 친구와 주고받은 요청을 지운다. 그 뒤에 온 로비 채팅, 대기실 채팅, 친구 요청은 내 화면에서만 숨긴다. 상대는 차단당한 것을 알 수 없다. 같은 방에는 들어올 수 있다
+- **차단:** 친구와 주고받은 요청을 지운다. 그 뒤로 로비 채팅과 [광장](plaza.md)에서는 서로 보이지 않는다. 대기실 채팅과 친구 요청은 차단한 쪽에서만 숨긴다. 차단당한 사람이 귓속말을 보내면 보낼 수 없다고 안내한다. 같은 방에는 들어올 수 있다
 
 ## 저장 위치
 | 위치 | 값 |
@@ -28,6 +28,7 @@
 | `friends/{계정 ID}/{친구 ID}` | 친구가 된 시각 (밀리초). 두 사람 쪽에 모두 적는다 |
 | `friendRequests/{받는 사람 ID}/{보낸 사람 ID}` | 요청한 시각 (밀리초) |
 | `blocks/{계정 ID}/{차단한 사람 ID}` | 차단한 시각 (밀리초) |
+| `blockedBy/{계정 ID}/{나를 차단한 사람 ID}` | 차단한 시각 (밀리초). `blocks`와 같이 적고 같이 지운다 |
 
 ## 데이터베이스 규칙
 Firebase 콘솔의 Realtime Database → 규칙에서, `users`와 같은 높이에 아래를 **추가**한다. 원래 있던 규칙은 지우지 않는다. 없으면 `Permission denied`로 실패한다.
@@ -73,15 +74,26 @@ Firebase 콘솔의 Realtime Database → 규칙에서, `users`와 같은 높이�
       ".validate": "newData.val() === now"
     }
   }
+},
+"blockedBy": {
+  "$uid": {
+    ".read": "auth != null && auth.uid === $uid",
+    "$blocker": {
+      ".write": "auth != null && auth.uid === $blocker",
+      ".validate": "newData.val() === now"
+    }
+  }
 }
 ```
 - 한 계정은 숫자를 하나만 가질 수 있고, 바꾸거나 지울 수 없다.
 - 친구는 요청을 받은 사람만 맺을 수 있다. 삭제는 둘 다 할 수 있다.
-- 친구, 받은 요청, 차단 목록은 본인만 읽을 수 있다.
+- 친구, 받은 요청, 차단 목록은 본인만 읽을 수 있다. `blockedBy`는 차단당한 사람이 읽고 차단한 사람이 쓴다.
+- `blockedBy`가 생기기 전에 한 차단은 상대 화면에서 숨겨지지 않는다. 풀고 다시 차단하면 된다.
 
 ## 쓰는 방법
 ```csharp
-if (FriendService.IsBlocked(userId)) return;                          // 차단한 사람의 글 숨기기
+if (FriendService.IsBlocked(userId)) return;                          // 차단한 사람의 글 숨기기 (대기실)
+if (FriendService.IsHiddenInLobby(userId)) return;                    // 한쪽이라도 차단했으면 숨기기 (로비)
 FriendResult result = await FriendService.RequestAsync(userId);       // 예외는 나지 않는다
 string message = FriendService.GetMessage(result);
 _userProfilePopup.Open(userId, nickname);                             // 프로필 열기
@@ -89,7 +101,7 @@ _userProfilePopup.Open(userId, nickname);                             // 프로�
 
 ## 지킬 것
 - 사람은 닉네임이 아니라 계정 ID로 구분한다.
-- 새 채팅을 만들면 받을 때 `IsBlocked`를 확인한다.
+- 새 채팅을 만들면 받을 때 `IsBlocked`나 `IsHiddenInLobby`를 확인한다.
 - 숫자는 10000개뿐이라 계정도 10000개까지만 숫자를 받을 수 있다.
 - 로그아웃을 만들 때는 `FriendService`의 목록과 숫자도 비워야 한다. 지금은 게임을 끌 때까지 같은 계정이라고 본다.
 
