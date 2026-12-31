@@ -35,7 +35,7 @@ public class LobbyChat : MonoBehaviour
     /// <summary>글을 주고받을 수 있으면 true</summary>
     public bool IsConnected => _query != null;
 
-    /// <summary>귓속말 탭에서 이름 없이 쓴 글을 받을 사람 (닉네임#숫자). 아직 없으면 null이다.</summary>
+    /// <summary>보내는 곳이 귓속말일 때 이름 없이 쓴 글을 받을 사람 (닉네임#숫자). 아직 없으면 null이다.</summary>
     public string WhisperTarget { get; private set; }
 
     /// <summary>새 줄이 생겼을 때</summary>
@@ -64,10 +64,10 @@ public class LobbyChat : MonoBehaviour
     public static int GetWhisperPrefixLength(string text) => WhisperPrefix.Match(text).Length;
 
     /// <summary>
-    /// 채팅을 보낸다. /w로 시작하거나 isWhisperTab이 true면 귓속말이다.
+    /// 채팅을 보낸다. /w로 시작하거나 isWhisperMode가 true면 귓속말이다.
     /// 비어 있거나, 방금 보냈거나, 귓속말을 받을 사람을 알 수 없으면 보내지 않고 false다.
     /// </summary>
-    public bool TrySend(string text, bool isWhisperTab)
+    public bool TrySend(string text, bool isWhisperMode)
     {
         text = text.TrimStart();
         bool isCommand = WhisperCommand.IsMatch(text);
@@ -78,12 +78,12 @@ public class LobbyChat : MonoBehaviour
             if (prefix.Success) target = prefix.Groups[1].Value;
             text = text[prefix.Length..];
         }
-        else if (isWhisperTab)
+        else if (isWhisperMode)
         {
             target = WhisperTarget;
         }
 
-        bool isWhisper = isCommand || isWhisperTab;
+        bool isWhisper = isCommand || isWhisperMode;
         text = RoomChat.Clean(text);
         if (isWhisper && (target == null || text.Length == 0))
         {
