@@ -49,7 +49,7 @@ public class LobbyChatUI : ChatBoxUI
         base.Awake();
         _chat = GetComponent<LobbyChat>();
         _chat.OnLineAdded += AddLine;
-        _chat.OnWhisperTargetChanged += ShowPlaceholder;
+        _chat.Whisper.OnTargetChanged += ShowPlaceholder;
         _allTab.onClick.AddListener(() => SelectTab(false));
         _whisperTab.onClick.AddListener(() => SelectTab(true));
         _sendModeButton.onClick.AddListener(ToggleSendMode);
@@ -67,13 +67,13 @@ public class LobbyChatUI : ChatBoxUI
     private void OnDestroy()
     {
         _chat.OnLineAdded -= AddLine;
-        _chat.OnWhisperTargetChanged -= ShowPlaceholder;
+        _chat.Whisper.OnTargetChanged -= ShowPlaceholder;
     }
 
     /// <summary>입력칸에 "/w 닉네임#숫자 "를 채우고 입력을 시작한다. 유저 프로필의 귓속말 버튼이 부른다.</summary>
     public void StartWhisper(string tag)
     {
-        Input.text = LobbyChat.CreateWhisperPrefix(tag);
+        Input.text = WhisperChat.CreatePrefix(tag);
         ContinueInput();
     }
 
@@ -86,7 +86,7 @@ public class LobbyChatUI : ChatBoxUI
 
     // 받을 사람을 적는 글자는 최대 글자 수에 넣지 않는다.
     private void UpdateLimit(string text) =>
-        Input.characterLimit = RoomChat.MaxLength + LobbyChat.GetWhisperPrefixLength(text);
+        Input.characterLimit = RoomChat.MaxLength + WhisperChat.GetPrefixLength(text);
 
     private void SelectTab(bool isWhisperTab)
     {
@@ -123,6 +123,6 @@ public class LobbyChatUI : ChatBoxUI
     private void ShowPlaceholder()
     {
         if (!_isWhisperMode || PlayerAccount.UserId == null) _placeholder.text = _allPlaceholder;
-        else _placeholder.text = _chat.WhisperTarget == null ? "/w 닉네임#숫자 내용" : $"{_chat.WhisperTarget}님에게";
+        else _placeholder.text = _chat.Whisper.Target == null ? "/w 닉네임#숫자 내용" : $"{_chat.Whisper.Target}님에게";
     }
 }
