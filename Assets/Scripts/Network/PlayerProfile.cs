@@ -84,7 +84,10 @@ public static class PlayerProfile
     /// <summary>내 프로필을 읽는다. 저장된 닉네임이 계정과 다르면 계정에 맞춰 고친다. 로그인한 뒤에만 부른다.</summary>
     public static async Task<PlayerProfileData?> LoadMineAsync()
     {
-        PlayerProfileData? loaded = await LoadAsync(PlayerAccount.UserId);
+        string userId = PlayerAccount.UserId;
+        PlayerProfileData? loaded = await LoadAsync(userId);
+        // 읽는 동안 로그아웃했으면 고치지 않는다. 다른 계정에 앞 계정의 프로필을 적을 수 있다.
+        if (PlayerAccount.UserId != userId) return loaded;
         if (loaded is not { } saved || saved.Nickname == PlayerAccount.Nickname) return loaded;
 
         // 프로필이 생기기 전에 가입했거나, 닉네임만 바뀌고 프로필 저장은 실패한 사람이다.

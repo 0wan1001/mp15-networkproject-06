@@ -36,14 +36,19 @@ public class LoginPopup : MonoBehaviour
     [Tooltip("로그인 실패를 알리는 안내 팝업")]
     [SerializeField] private NoticePopup _noticePopup;
 
+    private InputTabMover _tabMover;
+
     private void Awake()
     {
+        _tabMover = new InputTabMover(_emailInput, _passwordInput);
         _loginButton.onClick.AddListener(LogIn);
         _emailInput.onSubmit.AddListener(_ => LogIn());
         _passwordInput.onSubmit.AddListener(_ => LogIn());
         _signUpButton.onClick.AddListener(_signUpPopup.Open);
         _closeButton.onClick.AddListener(() => gameObject.SetActive(false));
     }
+
+    private void Update() => _tabMover.Update();
 
     /// <summary>입력칸을 비우고 팝업을 연다. 저장한 이메일이 있으면 채워 둔다.</summary>
     public void Open()

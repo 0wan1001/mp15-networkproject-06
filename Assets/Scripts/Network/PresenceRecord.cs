@@ -25,7 +25,7 @@ public class PresenceRecord
         _value = value;
         if (_mine != null)
         {
-            WaitAsync(_mine.SetValueAsync(_value), $"{_path} 바꾸기");
+            _ = WaitAsync(_mine.SetValueAsync(_value), $"{_path} 바꾸기");
             return;
         }
 
@@ -35,26 +35,27 @@ public class PresenceRecord
         _connection.ValueChanged += HandleConnectionChanged;
     }
 
-    /// <summary>적은 값을 지운다. 적은 적이 없으면 아무것도 하지 않는다.</summary>
-    public void Remove()
+    /// <summary>적은 값을 지운다. 적은 적이 없으면 아무것도 하지 않는다. 돌려준 Task는 서버가 지우면 끝나고, 예외는 나지 않는다.</summary>
+    public Task Remove()
     {
-        if (_mine == null) return;
+        if (_mine == null) return Task.CompletedTask;
 
         _connection.ValueChanged -= HandleConnectionChanged;
-        WaitAsync(_mine.RemoveValueAsync(), $"{_path} 지우기");
+        Task removing = WaitAsync(_mine.RemoveValueAsync(), $"{_path} 지우기");
         _mine = null;
+        return removing;
     }
 
     private void HandleConnectionChanged(object sender, ValueChangedEventArgs args)
     {
         if (_mine == null || args.DatabaseError != null || args.Snapshot.Value is not true) return;
 
-        WaitAsync(_mine.OnDisconnect().RemoveValue(), $"{_path} 연결 끊김 예약");
-        WaitAsync(_mine.SetValueAsync(_value), $"{_path} 적기");
+        _ = WaitAsync(_mine.OnDisconnect().RemoveValue(), $"{_path} 연결 끊김 예약");
+        _ = WaitAsync(_mine.SetValueAsync(_value), $"{_path} 적기");
     }
 
-    // 결과를 기다릴 필요가 없는 요청. 실패하면 로그만 남긴다.
-    private static async void WaitAsync(Task request, string name)
+    // 실패하면 로그만 남긴다.
+    private static async Task WaitAsync(Task request, string name)
     {
         try
         {

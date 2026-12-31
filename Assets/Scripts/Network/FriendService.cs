@@ -43,6 +43,7 @@ public static class FriendService
 
     private static Task _connecting;
     private static bool _isLoadingNumber;
+    private static int _loginId; // 로그아웃할 때마다 1씩 커진다. 늦게 끝난 요청이 앞 계정의 것인지 이것으로 안다
 
     /// <summary>네 목록을 모두 받았으면 true</summary>
     public static bool IsConnected { get; private set; }
@@ -85,6 +86,20 @@ public static class FriendService
         bool isRunning = _connecting != null && !_connecting.IsCompleted;
         if (!isRunning && (!IsConnected || MyNumber == null)) _connecting = TryConnectAsync();
         return _connecting;
+    }
+
+    /// <summary>목록과 내 숫자를 비우고 받기를 멈춘다. 로그아웃할 때 PlayerAccount가 부른다.</summary>
+    public static void Clear()
+    {
+        _loginId++;
+        StopListening();
+        FriendList.Clear();
+        RequestList.Clear();
+        BlockList.Clear();
+        BlockedByList.Clear();
+        MyNumber = null;
+        _connecting = null;
+        _isLoadingNumber = false;
     }
 
     /// <summary>닉네임#숫자로 찾아서 친구 요청을 보낸다. 예외는 나지 않는다.</summary>
@@ -201,12 +216,15 @@ public static class FriendService
 
     private static async Task TryConnectAsync()
     {
+        int loginId = _loginId;
         try
         {
             if (!IsConnected)
             {
-                await PlayerAccount.SendAsync(() => Task.WhenAll(FriendList.Listen(), RequestList.Listen(),
-                    BlockList.Listen(), BlockedByList.Listen()));
+                await PlayerAccount.SendAsync(() => loginId != _loginId
+                    ? Task.CompletedTask
+                    : Task.WhenAll(FriendList.Listen(), RequestList.Listen(), BlockList.Listen(), BlockedByList.Listen()));
+                if (loginId != _loginId) return;
                 IsConnected = true;
                 OnChanged?.Invoke();
             }
@@ -215,6 +233,9 @@ public static class FriendService
         }
         catch (Exception exception)
         {
+            // 로그아웃하면 기다리던 값이 오지 않아 여기로 온다. 다음 계정이 받는 목록을 멈추면 안 된다.
+            if (loginId != _loginId) return;
+
             Debug.LogWarning($"친구 목록 연결 실패: {exception}");
             StopListening();
             OnChanged?.Invoke();
@@ -226,16 +247,22 @@ public static class FriendService
         if (_isLoadingNumber) return;
 
         _isLoadingNumber = true;
+        int loginId = _loginId;
+        string userId = PlayerAccount.UserId;
         try
         {
-            await PlayerAccount.SendAsync(LoadOrCreateMyNumberAsync);
+            string number = null;
+            await PlayerAccount.SendAsync(async () => number = await LoadOrCreateNumberAsync(userId));
+            if (loginId != _loginId) return;
+
+            MyNumber = number;
             OnChanged?.Invoke();
         }
         catch (Exception exception)
         {
             Debug.LogWarning($"#숫자 만들기 실패: {exception}");
         }
-        _isLoadingNumber = false;
+        if (loginId == _loginId) _isLoadingNumber = false;
     }
 
     private static void StopListening()
@@ -247,9 +274,8 @@ public static class FriendService
         BlockedByList.Stop();
     }
 
-    private static async Task LoadOrCreateMyNumberAsync()
+    private static async Task<string> LoadOrCreateNumberAsync(string userId)
     {
-        string userId = PlayerAccount.UserId;
         string number = await ReadNumberAsync(userId);
         for (int i = 0; number == null && i < NumberAttempts; i++)
         {
@@ -264,7 +290,7 @@ public static class FriendService
             });
             number = candidate;
         }
-        MyNumber = number;
+        return number;
     }
 
     private static async Task<string> ReadNumberAsync(string userId) =>
@@ -329,6 +355,9 @@ public static class FriendService
             _reference.ValueChanged -= HandleValueChanged;
             _reference = null;
         }
+
+        /// <summary>이미 받은 목록도 비운다.</summary>
+        public void Clear() => UserIds = new List<string>();
 
         private void HandleValueChanged(object sender, ValueChangedEventArgs args)
         {

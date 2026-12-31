@@ -152,8 +152,6 @@ public class SettingsPopup : MonoBehaviour
         _current = _saved;
         FillResolutions();
         CloseResetConfirm();
-        // 아직 로그아웃이 없는 로비에서는 씬에서 꺼 두었다. 켜면 저절로 진하게 보인다.
-        SetUsable(_exitButton, _exitButton.interactable);
         ShowTab(SoundTab);
         Refresh();
         gameObject.SetActive(true);

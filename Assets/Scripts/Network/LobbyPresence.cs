@@ -33,11 +33,11 @@ public static class LobbyPresence
         _users.ValueChanged += HandleUsersChanged;
     }
 
-    /// <summary>받기를 멈추고, 로비에 없다고 적는다. 로비를 떠날 때 부른다.</summary>
-    public static void Disconnect()
+    /// <summary>받기를 멈추고, 로비에 없다고 적는다. 로비를 떠날 때 부른다. 돌려준 Task는 서버에 적히면 끝난다.</summary>
+    public static Task Disconnect()
     {
         StopListening();
-        Record.Remove();
+        return Record.Remove();
     }
 
     /// <summary>그 사람이 지금 로비에 있으면 true. 귓속말을 보내기 전에 PlayerAccount.SendAsync 안에서 부른다.</summary>

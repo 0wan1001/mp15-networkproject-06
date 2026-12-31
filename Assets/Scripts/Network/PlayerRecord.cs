@@ -96,6 +96,9 @@ public static class PlayerRecord
         }, 0);
     }
 
+    /// <summary>끝난 판을 저장하는 중이면 끝날 때까지 기다린다. 예외는 나지 않는다. PlayerAccount가 로그아웃하기 전에 부른다.</summary>
+    public static Task WaitForSaveAsync() => _lastSave;
+
     /// <summary>"게임 중" 표시가 남아 있으면 그 판을 패배로 더한다. 더했으면 true다. LobbyUI가 로비에 들어올 때 부른다.</summary>
     public static async Task<bool> SettleMatchAsync()
     {
