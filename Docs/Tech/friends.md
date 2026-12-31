@@ -103,7 +103,7 @@ _userProfilePopup.Open(userId, nickname);                             // 프로�
 - 사람은 닉네임이 아니라 계정 ID로 구분한다.
 - 새 채팅을 만들면 받을 때 `IsBlocked`나 `IsHiddenInLobby`를 확인한다.
 - 숫자는 10000개뿐이라 계정도 10000개까지만 숫자를 받을 수 있다.
-- 로그아웃을 만들 때는 `FriendService`의 목록과 숫자도 비워야 한다. 지금은 게임을 끌 때까지 같은 계정이라고 본다.
+- 로그아웃하면 `FriendService.Clear`가 목록과 숫자를 비운다. 늦게 끝난 앞 계정의 요청은 `_loginId`로 걸러낸다.
 
 ## 아직 없는 것
 - 온라인 표시, 방 초대

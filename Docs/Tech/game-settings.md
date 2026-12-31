@@ -43,7 +43,6 @@ UserSettings.OnSaved += HandleSaved;             // [적용]을 눌러 저장했
 
 ## 아직 없는 것
 - 마우스 감도를 실제로 쓰는 것
-- 로비의 [로그아웃]. 버튼은 `Interactable`을 꺼 두었다. 만들 때 켜고 `OnExitClicked`에 연결한다.
 
 ## 다른 화면에 붙일 때
 ```csharp

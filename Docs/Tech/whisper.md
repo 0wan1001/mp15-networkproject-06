@@ -76,7 +76,7 @@ Firebase 콘솔의 Realtime Database → 규칙에서, `users`와 같은 높이�
 
 ## 지킬 것
 - 글자 수를 바꾸면 `RoomChat.MaxLength`와 위 규칙의 50을 같이 바꾼다. `/w 닉네임#숫자`는 글자 수에 넣지 않는다.
-- 로그아웃을 만들 때는 로그아웃하기 전에 로비를 떠난 것으로 적어야 한다. 로그아웃한 뒤에는 `lobbyUsers`를 지울 수 없다.
+- 로그아웃한 뒤에는 `lobbyUsers`를 지울 수 없다. 그래서 `PlayerAccount.LogOut`이 먼저 지우고 로그아웃한다.
 
 ## 아직 없는 것
 - 게임 중인 사람과의 귓속말
