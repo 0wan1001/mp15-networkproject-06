@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>채팅창의 한 줄. 알림이면 보낸 사람이 없다.</summary>
 public readonly struct ChatLine
@@ -23,12 +25,13 @@ public readonly struct ChatLine
     /// <summary>내가 보낸 채팅이면 true</summary>
     public bool IsMine { get; }
 
-    /// <summary>주고받은 귓속말이면 true. 로비에만 있다.</summary>
+    /// <summary>주고받은 귓속말이면 true.</summary>
     public bool IsWhisper { get; }
 }
 
 /// <summary>
 /// 대기실 채팅. 호스트가 받아서 확인한 뒤 모두에게 전달한다. 입장, 퇴장 알림은 각 PC가 슬롯을 보고 만든다.
+/// 귓속말은 WhisperChat이 맡고, 나에게만 보인다. 게임 중에는 받지 않는다.
 /// PlayerNumbers 프리팹에 함께 붙어 있어서 게임에 갔다 와도 채팅이 남는다.
 /// </summary>
 [RequireComponent(typeof(RoomSlots))]
@@ -55,7 +58,8 @@ public class RoomChat : NetworkBehaviour
 
     private PlayerNumbers _numbers;
     private RoomSlots _slots;
-    private float _nextSendTime;
+    private bool _isInGame;
+    private bool _canWhisper; // 귓속말에 연결했으면 true
 
     /// <summary>접속 중일 때만 있다. 접속 전과 나간 뒤에는 null이다.</summary>
     public static RoomChat Instance { get; private set; }
@@ -66,10 +70,22 @@ public class RoomChat : NetworkBehaviour
     /// <summary>지금까지의 채팅과 알림. 오래된 것부터 최대 MaxLines줄이다.</summary>
     public IReadOnlyList<ChatLine> Lines => _lines;
 
+    /// <summary>귓속말을 받을 사람이 바뀌었을 때</summary>
+    public static event Action OnWhisperTargetChanged;
+
+    /// <summary>귓속말</summary>
+    public WhisperChat Whisper { get; } = new();
+
     private void Awake()
     {
         _numbers = GetComponent<PlayerNumbers>();
         _slots = GetComponent<RoomSlots>();
+        // 보낸 결과를 기다리는 동안 방을 나갔으면 다음 방의 채팅창에 뜨지 않게 버린다.
+        Whisper.OnLineAdded += line =>
+        {
+            if (this != null && IsSpawned) AddLine(line);
+        };
+        Whisper.OnTargetChanged += () => OnWhisperTargetChanged?.Invoke();
     }
 
     public override void OnNetworkSpawn()
@@ -81,23 +97,64 @@ public class RoomChat : NetworkBehaviour
             if (_slots.TryGetSlot(number, out RoomSlot slot)) _members[number] = slot.Nickname.ToString();
         }
         RoomSlots.OnChanged += UpdateMembers;
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+        _isInGame = SceneManager.GetActiveScene().name == SceneFlow.Game;
+        if (PlayerAccount.UserId != null) ConnectWhisper();
     }
 
     public override void OnNetworkDespawn()
     {
         if (Instance == this) Instance = null;
         RoomSlots.OnChanged -= UpdateMembers;
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+        if (!_canWhisper) return;
+
+        _canWhisper = false;
+        Whisper.Disconnect();
+        RoomPresence.Remove();
     }
 
-    /// <summary>채팅을 보낸다. 비어 있거나 방금 보냈으면 보내지 않고 false다.</summary>
-    public bool TrySend(string text)
-    {
-        text = Clean(text);
-        if (text.Length == 0 || Time.unscaledTime < _nextSendTime) return false;
+    /// <summary>채팅이나 귓속말을 보낸다. 보내지 않았으면 false다. 자세한 것은 WhisperChat.TrySend를 본다.</summary>
+    public bool TrySend(string text, bool isWhisperMode) =>
+        Whisper.TrySend(text, isWhisperMode, message => SendRpc(message));
 
-        _nextSendTime = Time.unscaledTime + SendInterval;
-        SendRpc(text);
-        return true;
+    private async void ConnectWhisper()
+    {
+        // 로비에서 이미 받았으면 바로 끝난다.
+        await FriendService.ConnectAsync();
+        try
+        {
+            await PlayerAccount.SendAsync(() =>
+            {
+                // 기다리는 동안 방을 나갔을 수 있다.
+                if (this == null || !IsSpawned) return Task.CompletedTask;
+
+                _canWhisper = true;
+                UpdatePlace();
+                return Task.CompletedTask;
+            });
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"대기실 귓속말 연결 실패: {exception}");
+            if (this != null && IsSpawned) AddLine(new ChatLine("귓속말에 연결하지 못했어요", true, false));
+        }
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (mode != LoadSceneMode.Single) return;
+
+        _isInGame = scene.name == SceneFlow.Game;
+        if (_canWhisper) UpdatePlace();
+    }
+
+    // 게임 화면에는 채팅창이 없다. 그동안 온 귓속말이 묻히지 않게 받지 않고, 보내는 사람에게 게임 중이라고 알린다.
+    private void UpdatePlace()
+    {
+        RoomPresence.Write(_isInGame);
+        if (_isInGame) Whisper.Disconnect();
+        else Whisper.Connect();
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]

@@ -847,7 +847,7 @@ MonoBehaviour:
   _blockButton: {fileID: 6057556635148984649}
   _blockButtonText: {fileID: 7599141326603677654}
   _whisperButton: {fileID: 3134214610439038760}
-  _lobbyChat: {fileID: 0}
+  _chat: {fileID: 0}
   _confirmPopup: {fileID: 0}
 --- !u!1 &2048363503312736148
 GameObject:

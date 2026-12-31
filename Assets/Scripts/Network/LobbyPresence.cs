@@ -14,11 +14,9 @@ public static class LobbyPresence
     // lobbyUsers/(계정 ID) = 로비에 들어온 시각
     private const string UsersPath = "lobbyUsers";
 
-    private const string ConnectionPath = ".info/connected"; // Firebase가 정해 둔 자리. 서버와 연결돼 있으면 true
+    private static readonly PresenceRecord Record = new(UsersPath);
 
     private static DatabaseReference _users;
-    private static DatabaseReference _mine;
-    private static DatabaseReference _connection;
     private static bool _isReceived; // 목록을 받았고 지금도 받는 중이면 true
 
     /// <summary>나를 뺀 로비에 있는 사람들의 계정 ID. 먼저 들어온 순서다.</summary>
@@ -30,23 +28,16 @@ public static class LobbyPresence
     /// <summary>내가 로비에 있다고 적고 목록을 받기 시작한다. PlayerAccount.SendAsync 안에서 부른다.</summary>
     public static void Connect()
     {
-        FirebaseDatabase database = FirebaseDatabase.DefaultInstance;
-        _mine = database.GetReference($"{UsersPath}/{PlayerAccount.UserId}");
-        _connection = database.GetReference(ConnectionPath);
-        _connection.ValueChanged += HandleConnectionChanged;
-        _users = database.GetReference(UsersPath);
+        Record.Write(ServerValue.Timestamp);
+        _users = FirebaseDatabase.DefaultInstance.GetReference(UsersPath);
         _users.ValueChanged += HandleUsersChanged;
     }
 
     /// <summary>받기를 멈추고, 로비에 없다고 적는다. 로비를 떠날 때 부른다.</summary>
     public static void Disconnect()
     {
-        if (_mine == null) return;
-
         StopListening();
-        _connection.ValueChanged -= HandleConnectionChanged;
-        WaitAsync(_mine.RemoveValueAsync(), "로비 떠남 적기");
-        _mine = null;
+        Record.Remove();
     }
 
     /// <summary>그 사람이 지금 로비에 있으면 true. 귓속말을 보내기 전에 PlayerAccount.SendAsync 안에서 부른다.</summary>
@@ -85,27 +76,5 @@ public static class LobbyPresence
             .ToList();
         _isReceived = true;
         OnChanged?.Invoke();
-    }
-
-    // 연결이 끊기면 서버가 lobbyUsers에서 나를 지운다. 다시 연결될 때마다 새로 적는다.
-    private static void HandleConnectionChanged(object sender, ValueChangedEventArgs args)
-    {
-        if (_mine == null || args.DatabaseError != null || args.Snapshot.Value is not true) return;
-
-        WaitAsync(_mine.OnDisconnect().RemoveValue(), "연결 끊김 예약");
-        WaitAsync(_mine.SetValueAsync(ServerValue.Timestamp), "로비 들어옴 적기");
-    }
-
-    // 결과를 기다릴 필요가 없는 요청. 실패하면 로그만 남긴다.
-    private static async void WaitAsync(Task request, string name)
-    {
-        try
-        {
-            await request;
-        }
-        catch (Exception exception)
-        {
-            Debug.LogWarning($"{name} 실패: {exception.Message}");
-        }
     }
 }
