@@ -22,7 +22,7 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Mat_PaintColor_SD_LP
+      name: Mat_HelmetTank_Red_SD_LP
     second: {fileID: 2100000, guid: 52366c7b3d5514f47879af4d20fd29dc, type: 2}
   - first:
       type: UnityEngine:Material
