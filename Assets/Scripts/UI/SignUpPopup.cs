@@ -31,12 +31,17 @@ public class SignUpPopup : MonoBehaviour
     [Tooltip("가입 완료와 실패를 알리는 안내 팝업")]
     [SerializeField] private NoticePopup _noticePopup;
 
+    private InputTabMover _tabMover;
+
     private void Awake()
     {
+        _tabMover = new InputTabMover(_emailInput, _passwordInput, _passwordConfirmInput, _nicknameInput);
         _nicknameInput.characterLimit = PlayerAccount.MaxNicknameLength;
         _signUpButton.onClick.AddListener(SignUp);
         foreach (Button button in _closeButtons) button.onClick.AddListener(() => gameObject.SetActive(false));
     }
+
+    private void Update() => _tabMover.Update();
 
     /// <summary>입력칸을 비우고 팝업을 연다.</summary>
     public void Open()
