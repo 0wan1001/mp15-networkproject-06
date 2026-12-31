@@ -164,7 +164,7 @@ public class LobbyChat : MonoBehaviour
             return;
         }
 
-        OnLineAdded?.Invoke(new ChatLine($"[귓속말] → [{target[..target.LastIndexOf('#')]}]: {text}", false, true, true));
+        OnLineAdded?.Invoke(new ChatLine($"[귓속말] {target[..target.LastIndexOf('#')]}님에게: {text}", false, true, true));
     }
 
     private void HandleWhisperReceived(Whisper whisper)
@@ -172,7 +172,7 @@ public class LobbyChat : MonoBehaviour
         string tag = $"{whisper.Nickname}#{whisper.Number}";
         // 쓰는 도중에 다른 사람의 귓속말이 와도 받을 사람이 바뀌지 않게, 아직 없을 때만 정한다.
         if (WhisperTarget == null) SetWhisperTarget(tag);
-        OnLineAdded?.Invoke(new ChatLine($"[귓속말] [{whisper.Nickname}]: {RoomChat.Clean(whisper.Text)}", false, false, true));
+        OnLineAdded?.Invoke(new ChatLine($"[귓속말] {whisper.Nickname}님: {RoomChat.Clean(whisper.Text)}", false, false, true));
     }
 
     private void HandleWhisperFailed() => AddNotice("귓속말에 연결하지 못했어요");
