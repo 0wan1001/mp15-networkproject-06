@@ -41,6 +41,7 @@ string nickname = PlayerAccount.Nickname; // 가입할 때 정한 닉네임. Fir
 - 비밀번호를 저장하거나 로그에 남기지 않는다.
 - PC용 Firebase는 틀린 비밀번호와 없는 이메일을 이유 없이 `AuthError.Failure`로 준다. 그래서 로그인할 때의 `Failure`는 "이메일 또는 비밀번호가 틀렸습니다"로 안내한다.
 - PC용 Firebase는 연결에 한 번 실패하면 인터넷이 돌아와도 답을 주지 않고, 에디터도 Play를 끝낼 때 멈춘다. 그래서 `PlayerAccount`가 서버에 닿는지 먼저 확인한 뒤에만 Firebase를 부른다. Firebase를 부르는 코드를 더할 때는 `PlayerAccount.SendAsync`를 거친다.
+- Firebase 준비 확인(`CheckAndFixDependenciesAsync`)이 도는 동안 다른 요청이 Firebase를 부르면 그 요청이 실패한다. 그래서 `PlayerAccount`가 한 번만 확인하고 요청들이 결과를 같이 쓴다. 다른 곳에서 따로 부르지 않는다.
 - 15초 동안 답이 없으면 "서버에 연결하지 못했습니다"로 끝낸다.
 - Firebase 패키지 버전은 App, Auth, Database를 똑같이 맞춘다.
 
