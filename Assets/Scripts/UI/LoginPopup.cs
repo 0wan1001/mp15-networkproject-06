@@ -18,6 +18,9 @@ public class LoginPopup : MonoBehaviour
     [Tooltip("이메일 저장 체크 칸")]
     [SerializeField] private Toggle _saveEmailToggle;
 
+    [Tooltip("자동 로그인 체크 칸")]
+    [SerializeField] private Toggle _autoLoginToggle;
+
     [Tooltip("로그인 버튼")]
     [SerializeField] private Button _loginButton;
 
@@ -57,6 +60,7 @@ public class LoginPopup : MonoBehaviour
         bool hasSavedEmail = savedEmail.Length > 0;
         _emailInput.text = savedEmail;
         _saveEmailToggle.isOn = hasSavedEmail;
+        _autoLoginToggle.isOn = PlayerAccount.IsAutoLoginOn;
         _passwordInput.text = string.Empty;
         _statusText.text = string.Empty;
         gameObject.SetActive(true);
@@ -77,6 +81,7 @@ public class LoginPopup : MonoBehaviour
         if (result == AccountResult.Success)
         {
             SaveEmail();
+            PlayerAccount.SetAutoLogin(_autoLoginToggle.isOn);
             SceneFlow.LoadLocal(SceneFlow.Lobby);
             return;
         }
