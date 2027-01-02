@@ -21,4 +21,4 @@
 - 스킬을 만들 때 `PlayerVault.IsVaulting`이 true면 막는다.
 - 담은 `Walls_Vaultable` 바로 아래에 두고, `BoxCollider`의 얇은 쪽을 z축으로 맞춘다.
 - 몸이 뜨는 높이는 모션에 들어 있다. 코드에서 y를 올리지 않는다.
-- `InGame_Vault`가 없는 캐릭터는 달리는 모션으로 지나간다.
+- 새 캐릭터의 컨트롤러에는 `InGame_Vault` 상태를 꼭 넣는다.

@@ -25,7 +25,6 @@ public class PlayerMotion : NetworkBehaviour
     private static readonly int RunMotion = Animator.StringToHash("InGame_Run");
     private static readonly int VaultMotion = Animator.StringToHash("InGame_Vault");
     private static readonly int StunMotion = Animator.StringToHash("InGame_Stun");
-    private static readonly int KnockDownMotion = Animator.StringToHash("InGame_KnockDown");
     private static readonly int EmptyMotion = Animator.StringToHash("Empty");
     private static readonly int ShootMotion = Animator.StringToHash("InGame_Shoot");
     private static readonly int ReloadMotion = Animator.StringToHash("InGame_Reload");
@@ -42,10 +41,10 @@ public class PlayerMotion : NetworkBehaviour
     private int _upperMotion = EmptyMotion;
     private Vector3 _lastPosition;
     private int _lastAmmo;
-    private bool _isVaultShown;
     private bool _wasVaulting;
-    private float _vaultStartTime = float.NegativeInfinity; // 담 넘기 모션을 시작할 시각 (초)
-    // 아래 둘은 그 모션을 끝낼 시각 (초)
+    private float _nextVaultTime = float.PositiveInfinity; // 담 넘기 모션을 시작할 시각 (초)
+    // 아래 셋은 그 모션을 끝낼 시각 (초)
+    private float _vaultEndTime;
     private float _runEndTime;
     private float _shootEndTime;
 
@@ -59,7 +58,8 @@ public class PlayerMotion : NetworkBehaviour
 
     public override void OnNetworkSpawn() => _lastPosition = transform.position;
 
-    private void Update()
+    // 이동과 담 넘기가 이번 프레임 계산을 끝낸 뒤에 읽는다.
+    private void LateUpdate()
     {
         if (!IsSpawned) return;
         // 모델은 네트워크에 생길 때 끼워지므로, 처음 쓸 때 찾는다.
@@ -87,36 +87,36 @@ public class PlayerMotion : NetworkBehaviour
         _lastAmmo = _attack.Ammo;
     }
 
+    private bool IsVaultShown => Time.time < _vaultEndTime;
+
     // 남의 위치는 조금 늦게 따라오므로 담 넘기도 그만큼 늦게 시작하고 끝낸다.
-    // 시작한 것만 보고 시간을 잰다. 내리자마자 또 넘어도 처음부터 다시 튼다.
     private void UpdateVault()
     {
         if (_vault.IsVaulting && !_wasVaulting)
-            _vaultStartTime = Time.time + (IsOwner ? 0f : _vaultRule.RemoteMotionDelay);
+            _nextVaultTime = Time.time + (IsOwner ? 0f : _vaultRule.RemoteMotionDelay);
         _wasVaulting = _vault.IsVaulting;
 
-        float elapsed = Time.time - _vaultStartTime;
-        _isVaultShown = elapsed >= 0f && elapsed < _vaultRule.Duration;
+        if (Time.time < _nextVaultTime) return;
+        _nextVaultTime = float.PositiveInfinity;
+        _vaultEndTime = Time.time + _vaultRule.Duration;
+        // 내리자마자 또 넘으면 같은 모션이 이어지므로, 처음부터 다시 틀게 비워 둔다.
+        _bodyMotion = EmptyMotion;
     }
 
     private int ChooseBody()
     {
         // 넘다가 기절해도 끝까지 넘으므로 담 넘기가 먼저다.
-        if (_isVaultShown && Has(BodyLayer, VaultMotion)) return VaultMotion;
-        // 기절 모션이 아직 없는 캐릭터는 쓰러지는 모션으로 대신한다.
-        if (_hitState.IsStunned) return Has(BodyLayer, StunMotion) ? StunMotion : KnockDownMotion;
+        if (IsVaultShown) return VaultMotion;
+        if (_hitState.IsStunned) return StunMotion;
         return Time.time < _runEndTime ? RunMotion : IdleMotion;
     }
 
     private int ChooseUpper()
     {
-        if (_isVaultShown || _hitState.IsStunned) return EmptyMotion;
-        // 장전 모션이 아직 없는 캐릭터는 건너뛴다.
-        if (_attack.IsReloading) return Has(UpperLayer, ReloadMotion) ? ReloadMotion : EmptyMotion;
+        if (IsVaultShown || _hitState.IsStunned) return EmptyMotion;
+        if (_attack.IsReloading) return ReloadMotion;
         return Time.time < _shootEndTime ? ShootMotion : EmptyMotion;
     }
-
-    private bool Has(int layer, int motion) => _animator.HasState(layer, motion);
 
     private void PlayBody(int motion)
     {
