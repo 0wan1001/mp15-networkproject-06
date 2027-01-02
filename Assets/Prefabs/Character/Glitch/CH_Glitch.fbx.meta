@@ -7,113 +7,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: M_BootSole_Black
-    second: {fileID: 2100000, guid: 200158872b84e5b44b6bfda5afd2dfef, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Boot_Black
-    second: {fileID: 2100000, guid: e87e17cef295de4429f3536f6e72146b, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Buckle_Silver
-    second: {fileID: 2100000, guid: b89b24cdd54008f4f8d18df7771cbdfc, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Ear_Inner
-    second: {fileID: 2100000, guid: 0c81d4ef85fd3d2419c407003d463ad5, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Face
-    second: {fileID: 2100000, guid: 9cdcd8e4260b2764fa82a71cf0098202, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Glove_Black
-    second: {fileID: 2100000, guid: ddb935646548ee742b585e863998ce45, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Hair_TwoTone
-    second: {fileID: 2100000, guid: 2ccb161bfbd5f2243bce1b50a1995191, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Jacket_Black
-    second: {fileID: 2100000, guid: 3aaead4f928b9e842bf1bbcae03ba4dd, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Jacket_Edge
-    second: {fileID: 2100000, guid: 2a3f41bca89fc284fa35e5d328e75ae4, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Lining_BlueGray
-    second: {fileID: 2100000, guid: 7bcfbaf53ac744f488991af8d5744fd2, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Neon_Cyan
-    second: {fileID: 2100000, guid: fa5a603f28d856a4aa8fc54f7946a906, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Pin_Gold
-    second: {fileID: 2100000, guid: fb9727bd65ee80f4ca48bfede1174caf, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Screen_Glyph
-    second: {fileID: 2100000, guid: 429aaf09abc30cb42af4eb4d98d1fc15, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Skin
-    second: {fileID: 2100000, guid: 3da33f7ad3c017348b2382d4551100c9, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Skirt_Black
-    second: {fileID: 2100000, guid: 5ca92c0bd153d7e42a0a0a838b03be69, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Stocking_Black
-    second: {fileID: 2100000, guid: cde1fa248df5a2e4d811df94b1426e08, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Strap_Black
-    second: {fileID: 2100000, guid: e81a6f8f6395f0949bd49350cc2ba601, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Tech_DarkGray
-    second: {fileID: 2100000, guid: 61838c998c4813549a8e166995a9911e, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Tech_LightGray
-    second: {fileID: 2100000, guid: 6f5fd7820289f0c4385dbe6fc2f1130f, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Top_Black
-    second: {fileID: 2100000, guid: 230877640d5f02e4cac01d6437f8e6a1, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: M_Trim_Blue
-    second: {fileID: 2100000, guid: 7ba74a970e18d3946b9ddf9914ee2bb0, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Mat_PaintColor
-    second: {fileID: 2100000, guid: 3bcd7fc337ab7a244a7fee017fda29e3, type: 2}
+      name: Mat_Body
+    second: {fileID: 2100000, guid: 8e7c52497b460eb4c8cd8fcae1e64684, type: 2}
   materials:
     materialImportMode: 1
     materialName: 0
@@ -150,7 +45,7 @@ ModelImporter:
     sortHierarchyByName: 1
     importPhysicalCameras: 1
     importVisibility: 1
-    importBlendShapes: 0
+    importBlendShapes: 1
     importCameras: 0
     importLights: 0
     nodeNameCollisionStrategy: 1
@@ -186,7 +81,7 @@ ModelImporter:
     tangentImportMode: 3
     normalCalculationMode: 4
     legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
-    blendShapeNormalImportMode: 1
+    blendShapeNormalImportMode: 2
     normalSmoothingSource: 0
   referencedClips: []
   importAnimation: 0
@@ -1020,7 +915,7 @@ ModelImporter:
     skeletonHasParents: 1
   lastHumanDescriptionAvatarSource: {instanceID: 0}
   autoGenerateAvatarMappingIfUnspecified: 1
-  animationType: 3
+  animationType: 2
   humanoidOversampling: 1
   avatarSetup: 1
   addHumanoidExtraRootOnlyWhenUsingAvatar: 1

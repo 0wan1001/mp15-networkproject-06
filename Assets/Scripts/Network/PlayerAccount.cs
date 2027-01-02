@@ -24,6 +24,7 @@ public enum AccountResult
     EmailInUse,
     TooManyAttempts,
     ConnectionFailed,
+    SessionExpired,
 }
 
 /// <summary>
@@ -41,6 +42,7 @@ public static class PlayerAccount
     private const int RequestTimeout = 15000; // 서버의 답을 기다리는 시간 (밀리초)
     private const int LogOutTimeout = 5000; // 로그아웃하기 전에 남은 저장을 기다리는 시간 (밀리초)
     private const int ReachTimeout = 5; // 인터넷이 되는지 확인하는 시간 (초)
+    private const string AutoLoginKey = "AutoLoginUserId"; // PlayerPrefs. 자동 로그인할 계정 ID. 이 PC에만 남는다
     private const string ServerUrl = "https://identitytoolkit.googleapis.com/"; // Firebase 로그인 서버
 
     // 8~30자, 영문 대문자·소문자·숫자·기호를 각각 1개 이상. Firebase 콘솔의 비밀번호 정책과 같아야 한다.
@@ -57,6 +59,9 @@ public static class PlayerAccount
     /// <summary>로그인한 Firebase 계정의 ID. 전적을 이 계정에 저장한다. 테스트용 버튼으로 로그인을 건너뛰면 null이다.</summary>
     public static string UserId { get; private set; }
 
+    /// <summary>자동 로그인을 켜 두었는지. TitleUI와 LoginPopup이 본다.</summary>
+    public static bool IsAutoLoginOn => GetVirtualPlayerId() == null && PlayerPrefs.GetString(AutoLoginKey).Length > 0;
+
     /// <summary>이메일로 로그인하고 닉네임을 불러온다. LoginPopup이 부른다.</summary>
     public static Task<AccountResult> LogInAsync(string email, string password)
     {
@@ -66,11 +71,46 @@ public static class PlayerAccount
         {
             await _loggingOut;
             AuthResult result = await auth.SignInWithEmailAndPasswordAsync(email.Trim(), password);
-            UserId = result.User.UserId;
-            Nickname = result.User.DisplayName;
-            // 가입할 때 닉네임 저장만 실패한 계정이다. 임시 닉네임이라도 채워 둔다.
-            if (string.IsNullOrEmpty(Nickname)) await SaveNicknameAsync(result.User, CreateTemporaryNickname());
+            await LoadUserAsync(result.User);
         }, AccountResult.WrongCredentials);
+    }
+
+    /// <summary>
+    /// Firebase가 이 PC에 남겨 둔 로그인으로 들어간다. 계정이 없어졌거나 비밀번호가 바뀌었으면 SessionExpired다.
+    /// 자동 로그인을 켜 두었을 때 TitleUI가 부른다.
+    /// </summary>
+    public static Task<AccountResult> LogInAutomaticallyAsync() => RunAsync(async auth =>
+    {
+        FirebaseUser user = auth.CurrentUser;
+        // 가상 플레이어가 다른 계정으로 로그인했으면 그 계정이 남아 있다. 켜 둔 계정일 때만 들어간다.
+        string userId = PlayerPrefs.GetString(AutoLoginKey);
+        if (user == null || user.UserId != userId) throw CreateSessionException();
+
+        try
+        {
+            await user.ReloadAsync();
+        }
+        catch (FirebaseException exception) when (
+            (AuthError)exception.ErrorCode is not (AuthError.NetworkRequestFailed or AuthError.TooManyRequests))
+        {
+            Debug.LogWarning($"자동 로그인 실패: {exception}");
+            throw CreateSessionException();
+        }
+        // 늦게 끝났으면 그사이 다른 계정으로 로그인했을 수 있다.
+        if (auth.CurrentUser?.UserId != userId) throw CreateSessionException();
+
+        await LoadUserAsync(user);
+    }, AccountResult.SessionExpired);
+
+    /// <summary>지금 로그인한 계정으로 자동 로그인을 켜거나 끈다. 비밀번호는 저장하지 않는다. LoginPopup이 로그인한 뒤에 부른다.</summary>
+    public static void SetAutoLogin(bool isOn)
+    {
+        // 가상 플레이어는 설정과 Firebase 로그인을 본체와 같이 쓴다. 본체의 설정을 바꾸지 않게 한다.
+        if (GetVirtualPlayerId() != null) return;
+
+        if (isOn) PlayerPrefs.SetString(AutoLoginKey, UserId);
+        else PlayerPrefs.DeleteKey(AutoLoginKey);
+        PlayerPrefs.Save();
     }
 
     /// <summary>계정을 만들고 닉네임을 저장한다. 성공하면 로그인된 상태가 된다. SignUpPopup이 부른다.</summary>
@@ -84,6 +124,7 @@ public static class PlayerAccount
             await _loggingOut;
             AuthResult result = await auth.CreateUserWithEmailAndPasswordAsync(email.Trim(), password);
             UserId = result.User.UserId;
+            SetAutoLogin(false);
             await SaveNicknameAsync(result.User, nickname);
         });
     }
@@ -98,6 +139,7 @@ public static class PlayerAccount
         UserId = null;
         Nickname = null;
         FriendService.Clear();
+        SetAutoLogin(false);
         // 테스트용 버튼으로 로그인을 건너뛰었으면 Firebase를 쓴 적이 없다.
         if (isLoggedIn) _loggingOut = SignOutAsync();
     }
@@ -133,6 +175,7 @@ public static class PlayerAccount
         AccountResult.EmailInUse => "이미 가입된 이메일입니다",
         AccountResult.TooManyAttempts => "잠시 후 다시 시도하세요",
         AccountResult.ConnectionFailed => "서버에 연결하지 못했습니다",
+        AccountResult.SessionExpired => "다시 로그인해 주세요",
         _ => string.Empty,
     };
 
@@ -248,6 +291,17 @@ public static class PlayerAccount
         };
     }
 
+    // RunAsync가 SessionExpired로 바꾼다.
+    private static FirebaseException CreateSessionException() => new((int)AuthError.Failure, "남아 있는 로그인을 쓸 수 없음");
+
+    private static async Task LoadUserAsync(FirebaseUser user)
+    {
+        UserId = user.UserId;
+        Nickname = user.DisplayName;
+        // 가입할 때 닉네임 저장만 실패한 계정이다. 임시 닉네임이라도 채워 둔다.
+        if (string.IsNullOrEmpty(Nickname)) await SaveNicknameAsync(user, CreateTemporaryNickname());
+    }
+
     // 계정은 이미 만들어졌으므로 저장에 실패해도 로그인은 계속한다. 다음 로그인 때 다시 채운다.
     private static async Task SaveNicknameAsync(FirebaseUser user, string nickname)
     {
@@ -267,12 +321,20 @@ public static class PlayerAccount
     private static InitializationOptions CreateOptions()
     {
         InitializationOptions options = new();
-#if UNITY_EDITOR
-        // 한 PC의 Play Mode 플레이어들이 같은 계정이 되면 같은 방에 들어갈 수 없다.
-        // 가상 플레이어는 자기 폴더(Library/VP/<ID>)에서 실행되므로 그 ID로 계정을 나눈다.
-        System.IO.DirectoryInfo projectFolder = System.IO.Directory.GetParent(Application.dataPath);
-        if (projectFolder.Parent.Name == "VP") options.SetProfile(projectFolder.Name);
-#endif
+        // 한 PC의 Play Mode 플레이어들이 같은 계정이 되면 같은 방에 들어갈 수 없다. 가상 플레이어의 ID로 계정을 나눈다.
+        string virtualPlayerId = GetVirtualPlayerId();
+        if (virtualPlayerId != null) options.SetProfile(virtualPlayerId);
         return options;
+    }
+
+    // 에디터의 가상 플레이어(Multiplayer Play Mode)면 그 ID, 아니면 null.
+    private static string GetVirtualPlayerId()
+    {
+#if UNITY_EDITOR
+        // 가상 플레이어는 자기 폴더(Library/VP/<ID>)에서 실행된다.
+        System.IO.DirectoryInfo projectFolder = System.IO.Directory.GetParent(Application.dataPath);
+        if (projectFolder.Parent.Name == "VP") return projectFolder.Name;
+#endif
+        return null;
     }
 }
